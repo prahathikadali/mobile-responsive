@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="en" class="dark prelaunch-active">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <script>
+    try {
+      if (localStorage.getItem('aira27_visited') === '1') {
+        document.documentElement.classList.remove('prelaunch-active');
+        document.documentElement.classList.add('skip-prelaunch');
+      }
+    } catch { }
+  </script>
+  <meta name="theme-color" content="#05060B" />
+  <meta name="description"
+    content="MISSION AIRA A27 (Aditya RoboVerse 2K27) — Nationwide inter-college robotics championship. Jan 23, 2027 · Aditya Degree College, Kakinada." />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon/favicon-chrome.svg"
+    media="(prefers-color-scheme: dark)" />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon/favicon-black.svg"
+    media="(prefers-color-scheme: light)" />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon/favicon-chrome.svg" />
+  <link rel="apple-touch-icon" href="./assets/favicon/favicon-chrome.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:ital,wght@0,500;1,500;1,600&display=swap"
+    rel="stylesheet" />
+  <title>MISSION AIRA A27 · Aditya RoboVerse 2K27</title>
+  <link rel="stylesheet" href="./experience.css?v=17" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <!-- Pre-Landing 3D Rocket Launch Sequence -->
+  <div id="launchOverlay" class="launch-overlay" role="region" aria-label="Mission AIRA A27 Rocket Launch">
+    <canvas id="launchCanvas" aria-hidden="true"></canvas>
+    <div class="launch-vignette" aria-hidden="true"></div>
+
+    <div class="launch-hud">
+      <div class="launch-top">
+        <div class="launch-badge">
+          <span class="launch-dot" aria-hidden="true"></span>
+          <span id="launchCamLabel">Pad A27 · Wide flood</span>
+        </div>
+        <div class="launch-top-actions">
+          <button type="button" id="launchSoundBtn" class="sound launch-sound" aria-pressed="true"
+            aria-label="Toggle mission soundtrack">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9.5v5h4l5 4V5.5l-5 4H4z" />
+              <path class="waves" d="M16.5 8.8a4.5 4.5 0 0 1 0 6.4M19 6.3a8 8 0 0 1 0 11.4" />
+              <path class="cross" d="M16.5 9.5l4 5M20.5 9.5l-4 5" />
+            </svg>
+          </button>
+          <button type="button" id="launchSkipBtn" class="glass launch-skip"
+            aria-label="Skip launch intro and enter landing page">
+            <span>SKIP LAUNCH →</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="launch-prompt-wrap" id="missionPrompt" role="dialog" aria-modal="true"
+        aria-labelledby="missionPromptTitle">
+        <div class="launch-prompt-card">
+          <p class="launch-kicker" id="missionPromptKicker" hidden>ADITYA'S AIRA · PAD A27</p>
+          <div class="mission-orbit-wrap" id="missionOrbitLoaderWrap" aria-live="polite">
+            <div class="orbit-loader orbit-loader-lg" aria-hidden="true">
+              <div class="orbit-ring"></div>
+              <div class="orbit-ring"></div>
+              <div class="orbit-ring"></div>
+              <span class="orbit-core-pct" id="missionSyncPct">0%</span>
+            </div>
+          </div>
+          <h2 class="launch-prompt-title" id="missionPromptTitle" hidden>Ready to start the mission?</h2>
+          <p class="launch-prompt-sub" id="missionPromptSub">Loading...</p>
+          <div class="launch-prompt-actions" id="missionPromptActions" hidden>
+            <button type="button" id="missionYesBtn" class="launch-prompt-btn yes">LAUNCH</button>
+            <button type="button" id="missionVrBtn" class="launch-prompt-btn vr">VR MODE</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="launch-broadcast" id="launchBroadcast" hidden aria-live="polite">
+        <div class="launch-big-timer-wrap">
+          <span class="launch-big-prefix" id="launchBigPrefix" hidden>T-minus</span>
+          <div class="launch-big-timer" id="launchBigTimer">T-minus 10</div>
+        </div>
+        <div class="launch-comms-box" id="launchCommsBox">
+          <div class="launch-comms-head">
+            <span class="launch-comms-dot" aria-hidden="true"></span>
+            <span class="launch-comms-speaker" id="launchCommsSpeaker">Launch Control · Pad A27</span>
+            <div class="launch-comms-eq" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          </div>
+          <p class="launch-dialogue" id="launchDialogue">Initializing terminal countdown…</p>
+          <div class="launch-prep-track" aria-hidden="true">
+            <div class="launch-prep-fill" id="launchPrepFill"></div>
+          </div>
+        </div>
+        <div class="launch-checks" id="launchChecks" aria-label="Pre-launch systems check">
+          <span class="launch-check-pill" data-check="0"><i aria-hidden="true"></i>SENSORS</span>
+          <span class="launch-check-pill" data-check="1"><i aria-hidden="true"></i>FUEL</span>
+          <span class="launch-check-pill" data-check="2"><i aria-hidden="true"></i>GIMBAL</span>
+          <span class="launch-check-pill" data-check="3"><i aria-hidden="true"></i>DELUGE</span>
+          <span class="launch-check-pill" data-check="4"><i aria-hidden="true"></i>ALL CLEAR</span>
+        </div>
+      </div>
+
+      <div class="launch-bottom" id="launchBottom" hidden>
+        <div class="launch-panel">
+          <p class="launch-kicker" id="launchKicker" hidden>Pre-launch telemetry · Aditya RoboVerse 2K27</p>
+          <div class="launch-countdown" id="launchCountdown" hidden>Standby</div>
+          <p class="launch-status" id="launchStatus"></p>
+
+          <div class="launch-progress-wrap" id="launchProgressWrap" hidden>
+            <div class="launch-progress-track">
+              <div class="launch-progress-bar" id="launchProgressBar"></div>
+            </div>
+            <span class="launch-progress-pct" id="launchPercent">0%</span>
+          </div>
+
+          <div class="launch-metrics" id="launchMetrics" hidden>
+            <div class="launch-metric">
+              <small>ALTITUDE</small>
+              <strong id="launchAlt">000.0 KM</strong>
+            </div>
+            <div class="launch-metric">
+              <small>VELOCITY</small>
+              <strong id="launchVel">MACH 0.0</strong>
+            </div>
+            <div class="launch-metric">
+              <small>STAGE</small>
+              <strong id="launchStage">STANDBY</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <canvas id="space" aria-hidden="true"></canvas>
+  <div id="spaceFallback" aria-hidden="true"></div>
+
+  <!-- Technical Scene Guides (ASTRAL Architectural Framing) -->
+  <div class="scene-guides" aria-hidden="true">
+    <i class="guide-h guide-top"></i>
+    <i class="guide-h guide-bottom"></i>
+    <i class="guide-v guide-left"></i>
+    <i class="guide-v guide-right"></i>
+    <i class="guide-v guide-mid"></i>
+    <span class="junction top left"></span>
+    <span class="junction top right"></span>
+    <span class="junction lower left"></span>
+    <span class="junction lower right"></span>
+    <span class="junction lower mid"></span>
+  </div>
+
+  <button type="button" id="vrExitBtn" class="glass vr-exit-btn" hidden aria-label="Exit VR Mode">EXIT VR</button>
+
+  <!-- Fixed HUD Overlay -->
+  <div class="ui">
+    <header>
+      <a href="#top" id="home" class="brand" aria-label="Mission AIRA A27 — Reset Flight">
+        <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <g class="logo-orbit">
+            <circle cx="24" cy="24" r="20" stroke="rgba(194,216,245,0.28)" stroke-width="1" stroke-dasharray="3 5" />
+            <circle cx="24" cy="4" r="2" fill="#38bdf8" />
+          </g>
+          <g class="logo-star-back">
+            <path d="M24 9 L26.4 21.6 L39 24 L26.4 26.4 L24 39 L21.6 26.4 L9 24 L21.6 21.6 Z"
+              stroke="rgba(140,187,255,0.45)" stroke-width="1" fill="rgba(56,189,248,0.08)" />
+          </g>
+          <g class="logo-star-front">
+            <path d="M24 12 L25.8 22.2 L36 24 L25.8 25.8 L24 36 L22.2 25.8 L12 24 L22.2 22.2 Z" fill="#f4efe9" />
+            <circle cx="24" cy="24" r="2.2" fill="#03050c" />
+          </g>
+        </svg>
+        <span class="brand-text">
+          <strong>MISSION AIRA A27</strong>
+          <small>ADITYA ROBOVERSE · JAN 23, 2027</small>
+        </span>
+      </a>
+
+      <nav aria-label="Primary">
+        <span role="button" tabindex="0" data-action="arenas">COMPETITIONS</span>
+        <span role="button" tabindex="0" data-action="about">ABOUT</span>
+        <span role="button" tabindex="0" data-action="intel">FAQ</span>
+        <span role="button" tabindex="0" data-action="desk">CONTACT</span>
+      </nav>
+
+      <div class="header-end">
+        <button type="button" id="headerUpdateBtn" class="glass cta-pill cta-update-pill" aria-label="Mission updates">
+          <span class="update-new-tag">NEW</span>
+          <span>UPDATES</span>
+        </button>
+        <button type="button" id="headerRegisterBtn" class="glass cta-pill" aria-label="Join the mission">
+          <span>JOIN THE MISSION</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Outer Gutter Vertical Telemetry -->
+    <div class="side-readouts" aria-hidden="true">
+      <div class="side-readout side-upper">
+        <span>T-MINUS TO LAUNCH</span>
+        <span id="countdownReadout">00D · 00H · 00M · 00S</span>
+      </div>
+      <div class="side-readout side-lower">
+        <span>KAKINADA · 16.9624° N</span>
+        <span>82.2441° E</span>
+      </div>
+    </div>
+
+    <!-- Right Outer Gutter Floating Glass Orbs -->
+    <div class="socials" aria-label="Mission Quick Links">
+      <a class="glass social"
+        href="https://www.google.com/maps/place/ADITYA+DEGREE+COLLEGE/@16.9624068,82.2430673,18.44z/data=!4m6!3m5!1s0x3a3828103ffffff9:0xc94d4ef9ef63f902!8m2!3d16.9623666!4d82.2441442!16s%2Fg%2F1tfjczc_?entry=ttu"
+        target="_blank" rel="noopener noreferrer" data-label="EVENT LOCATION" aria-label="Event Location">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 21s-6-5.4-6-10a6 6 0 1 1 12 0c0 4.6-6 10-6 10z" />
+          <circle cx="12" cy="11" r="2.2" />
+        </svg>
+      </a>
+      <a class="glass social" href="./assets/guidelines.pdf?v=2" target="_blank" rel="noopener noreferrer"
+        data-label="SCHEDULE & GUIDELINES" aria-label="Schedule & Guidelines PDF">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z" />
+          <path d="M14 2v5h5M9 13h6M9 17h4" />
+        </svg>
+      </a>
+      <button type="button" id="teamLoveBtn" class="glass social social-love" data-label="TECH TEAM"
+        aria-pressed="false" aria-label="Meet the Tech Team">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <path
+            d="M12 20.4s-6.8-4.35-8.9-8.15C1.5 9.35 3.1 5.5 6.8 5.2c2.1-.17 3.9 1.02 5.2 2.7 1.3-1.68 3.1-2.87 5.2-2.7 3.7.3 5.3 4.15 3.7 7.05-2.1 3.8-8.9 8.15-8.9 8.15z" />
+        </svg>
+      </button>
+      <button type="button" id="socialMediaBtn" class="glass social social-share-orb" data-label="SOCIAL MEDIA"
+        aria-label="Social Media Share">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="2.8" />
+          <circle cx="6" cy="12" r="2.8" />
+          <circle cx="18" cy="19" r="2.8" />
+          <path d="M8.5 13.4l6.9 4.1M15.4 6.5l-6.9 4.1" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Scroll-Driven Editorial Narrative Chapter -->
+    <section class="hero" id="story" data-side="center" aria-hidden="false">
+      <p class="eyebrow" id="storyEyebrow">01 / NATIONWIDE ROBOTICS CHAMPIONSHIP</p>
+      <h1 id="storyTitle" aria-label="MISSION AIRA A27">
+        <span class="story-line" aria-hidden="true"></span>
+        <span class="story-line" aria-hidden="true"></span>
+      </h1>
+      <div class="story-support telemetry" id="storySupport">
+        <div class="telemetry-copy">
+          <span id="telemetryPrimary">ADITYA DEGREE COLLEGE · KAKINADA</span>
+          <span id="telemetrySecondary">JANUARY 23, 2027 · 07:30 AM IST</span>
+          <span id="telemetryNumeric">₹3,00,000 TOTAL PRIZE POOL</span>
+        </div>
+      </div>
+      <!-- <p class="orbit-hold-note" id="orbitHoldNote" role="status">We know you’re excited- the registration gateway hasn’t reached orbit yet. Hold your veins!</p> -->
+      <div class="story-panel-extra" id="storyPanelExtra" hidden></div>
+      <div class="story-actions" id="storyActions"></div>
+    </section>
+
+    <!-- Chapter Quick-Warp Rail -->
+    <div class="chapter-rail" id="chapterRail" aria-label="Jump to Mission Chapter"></div>
+
+    <!-- Mobile Thumb-Zone Navigation Bar (<= 768px only) -->
+    <nav class="mobile-dock" id="mobileDock" aria-label="Mobile Navigation">
+      <button type="button" class="mobile-dock-btn is-active" data-mobile-nav="home" aria-label="Home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5" />
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />
+        </svg>
+        <span>Home</span>
+      </button>
+      <button type="button" class="mobile-dock-btn" data-mobile-nav="events" aria-label="Events">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" />
+          <ellipse cx="12" cy="12" rx="11" ry="3.8" transform="rotate(-22 12 12)" />
+        </svg>
+        <span>Events</span>
+      </button>
+      <button type="button" class="mobile-dock-btn" data-mobile-nav="schedule" aria-label="Schedule">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4.5" width="18" height="16.5" rx="2.5" />
+          <path d="M8 2.5v4M16 2.5v4M3 9.5h18" />
+        </svg>
+        <span>Schedule</span>
+      </button>
+      <button type="button" class="mobile-dock-btn" data-mobile-nav="contact" aria-label="Contact">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 14.5a3.5 3.5 0 0 1-3.5 3.5H8l-5 3V6.5A3.5 3.5 0 0 1 6.5 3h11A3.5 3.5 0 0 1 21 6.5z" />
+        </svg>
+        <span>Contact</span>
+      </button>
+      <button type="button" class="mobile-dock-btn" id="mobileDockMenuBtn" aria-label="Open Mission Command Index">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5" />
+          <rect x="14" y="3.5" width="6.5" height="6.5" rx="1.5" />
+          <rect x="3.5" y="14" width="6.5" height="6.5" rx="1.5" />
+          <rect x="14" y="14" width="6.5" height="6.5" rx="1.5" />
+        </svg>
+        <span>More</span>
+      </button>
+    </nav>
+
+    <footer>
+      <div class="coords">
+        <strong id="distance">FLIGHT — +10000 AU</strong>
+        <span id="sector">01 / LAUNCH SECTOR</span>
+      </div>
+
+      <div class="controls">
+        <span>SCROLL TO EXPLORE</span>
+        <p class="footer-credit">Made with <span class="footer-heart" aria-label="love">♥</span> in Aditya Degree
+          College, Kakinada · Powered by <button type="button" class="footer-credit-link" id="footerTechTeamBtn">Tech
+            Team</button></p>
+      </div>
+
+      <button type="button" class="glass mobile-share" id="mobileIndexBtn" aria-label="Open Mission Command Index">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+      </button>
+
+      <button type="button" class="sound" id="sound" aria-pressed="true" aria-label="Toggle ambient space sound">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5v5h4l5 4V5.5l-5 4H4z" />
+          <path class="waves" d="M16.5 8.8a4.5 4.5 0 0 1 0 6.4M19 6.3a8 8 0 0 1 0 11.4" />
+          <path class="cross" d="M16.5 9.5l4 5M20.5 9.5l-4 5" />
+        </svg>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Toast / HUD Notice -->
+  <div class="notice" id="notice" role="status" aria-live="polite"></div>
+
+  <!-- Runtime Fallback Hint -->
+  <div id="runtimeHint">Initializing deep-space flight telemetry…</div>
+
+  <!-- =========================================================
+       HUD DRAWERS & MODALS
+       ========================================================= -->
+
+  <!-- 1. Mission Command Index Drawer -->
+  <div class="hud-backdrop" id="commandBackdrop" hidden>
+    <div class="hud-modal hud-command" role="dialog" aria-modal="true" aria-labelledby="cmdTitle">
+      <div class="hud-modal-head">
+        <div>
+          <p class="hud-kicker">FLIGHT TELEMETRY INDEX</p>
+          <h2 id="cmdTitle">MISSION AIRA A27 COMMAND</h2>
+        </div>
+        <button type="button" class="hud-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="hud-modal-body">
+        <div class="cmd-badges">
+          <div class="cmd-badge">
+            <img src="./assets/aditya-logo.jpg" alt="Aditya Degree College" />
+            <span>Aditya Degree College, Kakinada</span>
+          </div>
+          <div class="cmd-badge">
+            <img src="./assets/ai-dept-logo.png" alt="Department of AI" />
+            <span>Dept. of Artificial Intelligence</span>
+          </div>
+          <div class="cmd-badge">
+            <img src="./assets/robofest-logo.png" alt="Robofest" />
+            <span>National Robotics Championship</span>
+          </div>
+        </div>
+
+        <p class="hud-sublabel">WARP TO FLIGHT CHAPTER</p>
+        <div class="cmd-chapters" id="cmdChapters"></div>
+
+        <p class="hud-sublabel">MISSION MODULES</p>
+        <div class="cmd-grid">
+          <button type="button" class="cmd-tile" data-action="arenas">
+            <span class="cmd-no">01 /</span>
+            <strong>Arenas &amp; Specs</strong>
+            <small>Comet Chase · Galactic Goal</small>
+          </button>
+          <button type="button" class="cmd-tile" data-action="briefing">
+            <span class="cmd-no">02 /</span>
+            <strong>Mission Briefing</strong>
+            <small>Purpose, Vision &amp; Kakinada Venue</small>
+          </button>
+          <button type="button" class="cmd-tile" data-action="intel">
+            <span class="cmd-no">03 /</span>
+            <strong>Event Logistics &amp; FAQ</strong>
+            <small>Eligibility, Power, Payouts &amp; Rulebook</small>
+          </button>
+          <button type="button" class="cmd-tile" data-action="desk">
+            <span class="cmd-no">04 /</span>
+            <strong>Comms Control Desk</strong>
+            <small>Organizing Committee &amp; Direct Query</small>
+          </button>
+          <a class="cmd-tile" href="./assets/guidelines.pdf?v=2" target="_blank" rel="noopener noreferrer">
+            <span class="cmd-no">05 /</span>
+            <strong>Schedule &amp; Guidelines</strong>
+            <small>Event Schedule &amp; Official Guidelines PDF</small>
+          </a>
+          <button type="button" class="cmd-tile highlight" data-action="register">
+            <span class="cmd-no">06 /</span>
+            <strong>Register Squad</strong>
+            <small>₹800 / Member · Instant QR Pass</small>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Dedicated Arenas Modal (ARENAS) -->
+  <div class="hud-backdrop" id="arenasBackdrop" hidden>
+    <div class="hud-modal hud-wide" role="dialog" aria-modal="true" aria-labelledby="arenasModalTitle">
+      <div class="hud-modal-head">
+        <div>
+          <p class="hud-kicker">DRAFT RULES V1.0 · ₹3,00,000 TOTAL PRIZE POOL</p>
+          <h2 id="arenasModalTitle">COMPETITION ARENAS</h2>
+        </div>
+        <button type="button" class="hud-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="hud-modal-body">
+        <div class="arena-grid" id="arenaCards"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Dedicated Mission Briefing Modal (BRIEFING) -->
+  <div class="hud-backdrop" id="briefingBackdrop" hidden>
+    <div class="hud-modal hud-wide" role="dialog" aria-modal="true" aria-labelledby="briefingModalTitle">
+      <div class="hud-modal-head">
+        <div>
+          <p class="hud-kicker">JANUARY 23, 2027 · ADITYA DEGREE COLLEGE, KAKINADA</p>
+          <h2 id="briefingModalTitle">MISSION BRIEFING</h2>
+        </div>
+        <button type="button" class="hud-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="hud-modal-body">
+        <div class="briefing-hero">
+          <img src="./assets/trophy.png" alt="Mission AIRA A27 Championship Trophy" class="briefing-trophy" />
+          <div>
+            <p class="hud-kicker">EVENT OVERVIEW · ADITYA ROBOVERSE 2K27</p>
+            <h3>BUILT BY MAKERS. PROVEN ON TRACK.</h3>
+            <p>A single-day nationwide inter-college robotics championship uniting autonomous precision (<strong>Comet
+                Chase</strong>) and 2v2 tactical combat sports (<strong>Galactic Goal</strong>). Registration deadline:
+              <strong>January 8, 2027 · 11:59 PM</strong>. Squad size: <strong>3–4 members</strong> (solo welcome in
+              Comet Chase).
+            </p>
+            <div class="briefing-actions">
+              <a class="hud-btn-primary" href="./assets/comet-chase-rulebook.pdf?v=2" target="_blank"
+                rel="noopener noreferrer">Comet Chase Rulebook ↗</a>
+              <a class="hud-btn-primary" href="./assets/galactic-goal-rulebook.pdf?v=2" target="_blank"
+                rel="noopener noreferrer">Galactic Goal Rulebook ↗</a>
+              <a class="hud-btn-ghost"
+                href="https://www.google.com/maps/place/ADITYA+DEGREE+COLLEGE/@16.9624068,82.2430673,18.44z/data=!4m6!3m5!1s0x3a3828103ffffff9:0xc94d4ef9ef63f902!8m2!3d16.9623666!4d82.2441442!16s%2Fg%2F1tfjczc_?entry=ttu"
+                target="_blank" rel="noopener noreferrer">Open Venue in Google Maps ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <p class="hud-sublabel">JANUARY 23, 2027 · SCHEDULE TIMELINE</p>
+        <div class="timeline-grid">
+          <div class="hud-card timeline-slot">
+            <span class="hud-no">07:30 AM – 10:00 AM</span>
+            <strong>Gate Check-In &amp; Pit Allocation</strong>
+            <small>Pass check-in, college ID verification &amp; track practice (07:30 AM – 08:30 AM)</small>
+          </div>
+          <div class="hud-card timeline-slot">
+            <span class="hud-no">08:30 AM – 10:30 AM</span>
+            <strong>Practice Tracks &amp; Bot Inspection</strong>
+            <small>Dimension, weight, voltage &amp; kill-switch compliance check</small>
+          </div>
+          <div class="hud-card timeline-slot">
+            <span class="hud-no">10:30 AM – 01:00 PM</span>
+            <strong>Opening Briefing &amp; Qualifiers</strong>
+            <small>Comet Chase timed runs &amp; Galactic Goal 2v2 group rounds</small>
+          </div>
+          <div class="hud-card timeline-slot">
+            <span class="hud-no">02:00 PM – 05:00 PM</span>
+            <strong>Knockout Finals &amp; Awards</strong>
+            <small>Championship finals and ₹3,00,000 prize pool distribution</small>
+          </div>
+        </div>
+
+        <div class="pillars-grid">
+          <article class="hud-card">
+            <span class="hud-no">01 /</span>
+            <h4>About the Arena</h4>
+            <p>MISSION AIRA A27 is hosted by the Dept. of Artificial Intelligence at Aditya Degree College,
+              Kakinada—bringing autonomous intelligence and high-speed robo football under one roof.</p>
+          </article>
+          <article class="hud-card">
+            <span class="hud-no">02 /</span>
+            <h4>Eligibility</h4>
+            <p>Open to undergraduate and diploma students from recognized colleges and universities across India.
+              Inter-college squads are welcome with valid physical college ID cards.</p>
+          </article>
+          <article class="hud-card">
+            <span class="hud-no">03 /</span>
+            <h4>Our Vision</h4>
+            <p>Move student engineering beyond textbook theory into real-world mechanical design, sensor fusion, and
+              rapid field debugging in a national proving ground.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3b. Mission Updates Modal -->
+  <div class="hud-backdrop" id="updatesBackdrop" hidden>
+    <div class="hud-modal" role="dialog" aria-modal="true" aria-labelledby="updatesModalTitle">
+      <div class="hud-modal-head">
+        <div>
+          <p class="hud-kicker">MISSION AIRA A27 · LIVE BULLETINS</p>
+          <h2 id="updatesModalTitle">LATEST MISSION UPDATES</h2>
+        </div>
+        <button type="button" class="hud-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="hud-modal-body">
+        <div class="pillars-grid" style="grid-template-columns:1fr;gap:12px">
+          <article class="hud-card">
+            <span class="hud-no">UPDATE 01 · REGISTRATION PORTAL</span>
+            <h4>THE REGISTRATION GATEWAY HAS REACHED ORBIT!</h4>
+            <p class="hud-muted" style="margin:6px 0 10px">Our launch didn't happen on the expected date, but the wait is finally over! The registration gateway is now live. Gear up, cadets — your mission starts here!</p>
+            <div class="briefing-actions">
+              <button type="button" class="hud-btn-primary" data-action="register">JOIN THE MISSION →</button>
+            </div>
+          </article>
+
+          <article class="hud-card">
+            <span class="hud-no">UPDATE 02 · RULEBOOKS &amp; 3D TRACK VIDEOS</span>
+            <h4>Updated Competition Rulebooks &amp; Arena Walkthroughs</h4>
+            <p class="hud-muted" style="margin:6px 0 10px">Official rulebooks and 3D reference videos are live for both <strong>Comet Chase</strong> and <strong>Galactic Goal</strong>.</p>
+            <div class="briefing-actions">
+              <a class="hud-btn-primary" href="./assets/comet-chase-rulebook.pdf?v=2" target="_blank" rel="noopener noreferrer">Comet Chase Rulebook ↗</a>
+              <a class="hud-btn-primary" href="./assets/galactic-goal-rulebook.pdf?v=2" target="_blank" rel="noopener noreferrer">Galactic Goal Rulebook ↗</a>
+            </div>
+          </article>
+
+          <article class="hud-card">
+            <span class="hud-no">UPDATE 03 · GENERAL RULES &amp; PROTOCOL</span>
+            <h4>Schedule, Guidelines &amp; Mission Protocol Form</h4>
+            <p class="hud-muted" style="margin:6px 0 10px">Review the official <strong>Schedule &amp; Guidelines</strong> for <strong>Jan 23, 2027 (07:30 AM Check-In)</strong> and the mandatory <strong>Mission Protocol Form</strong> before registration confirmation.</p>
+            <div class="briefing-actions">
+              <a class="hud-btn-ghost" href="./assets/guidelines.pdf?v=2" target="_blank" rel="noopener noreferrer">Schedule &amp; Guidelines PDF ↗</a>
+              <a class="hud-btn-ghost" href="./assets/mission-agreement.pdf?v=2" target="_blank" rel="noopener noreferrer">Mission Protocol Form ↗</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Dedicated Event Logistics & FAQ Modal (INTEL) -->
+  <div class="hud-backdrop" id="intelBackdrop" hidden>
+    <div class="hud-modal hud-wide" role="dialog" aria-modal="true" aria-labelledby="intelModalTitle">
+      <div class="hud-modal-head">
+        <div>
+          <p class="hud-kicker">MISSION AIRA A27 · PARTICIPANT GUIDE</p>
+          <h2 id="intelModalTitle">FREQUENTLY ASKED QUESTIONS</h2>
+        </div>
+        <button type="button" class="hud-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="hud-modal-body">
+        <div class="info-strip-grid">
+          <div class="hud-card"><span>HOSPITALITY</span><strong>Lunch &amp; Snacks Included (Jan 23) · Track Practice
+              07:30–08:30 AM</strong></div>
+          <div class="hud-card"><span>ACCOMMODATION</span><strong>₹250 / Day Incl. Meals on Arrival</strong></div>
+          <div class="hud-card"><span>DEADLINE</span><strong>January 08, 2027 · 11:59 PM</strong></div>
+          <div class="hud-card"><span>CHECK-IN</span><strong>07:30–10:00 AM · Valid College ID</strong></div>
+        </div>
+
+        <div class="faq-toolbar">
+          <div class="faq-search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input type="search" id="faqSearchInput"
+              placeholder="Filter questions (eligibility, prize, squad size, check-in...)"
+              aria-label="Filter frequently asked questions" />
+          </div>
+          <button type="button" class="hud-btn-ghost faq-toggle-all" id="faqToggleAllBtn">Expand All</button>
+        </div>
+
+        <div class="faq-list" id="faqList"></div>
+
+        <div class="faq-footer-bar">
+          <p class="hud-muted">Need the complete event schedule, arena dimensions, and technical specs?</p>
+          <div class="faq-footer-actions">
+            <a class="hud-btn-ghost" href="./assets/guidelines.pdf?v=2" target="_blank"
+              rel="noopener noreferrer">Schedule
+              &amp; Guidelines PDF ↗</a>
+            <button type="button" class="hud-btn-primary" data-action="register">Register Squad →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Dedicated Comms Control Desk Modal (DESK) -->
+  <div class="hud-backdrop" id="deskBackdrop" hidden>
+    <div class="hud-modal hud-wide" role="dialog" aria-modal="true" aria-labelledby="deskModalTitle">
+      <div class="hud-modal-head">
+        <div>
+          <p class="hud-kicker">CONTACT US &amp; COORDINATOR DIRECTORY</p>
+          <h2 id="deskModalTitle">COMMS CONTROL DESK</h2>
+        </div>
+        <button type="button" class="hud-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="hud-modal-body">
+        <div class="desk-grid">
+          <div class="desk-channels" id="deskChannels"></div>
+          <form id="contactForm" class="hud-card desk-form" novalidate>
+            <div class="form-row-2">
+              <label>Your Name *<input type="text" name="name" required placeholder="Your name" /></label>
+              <label>Email Address *<input type="email" name="email" required placeholder="lead@college.edu" /></label>
+            </div>
+            <div class="form-row-2">
+              <label>College / Institution<input type="text" name="college"
+                  placeholder="e.g. Aditya Degree College" /></label>
+              <label>Topic
+                <select name="topic">
+                  <option value="General / Rulebook">General / Rulebook</option>
+                  <option value="Comet Chase (Autonomous Robotics)">Comet Chase (Autonomous Robotics)</option>
+                  <option value="Galactic Goal (Robo Football)">Galactic Goal (Robo Football)</option>
+                  <option value="Payment / UTR Help">Payment / UTR Help</option>
+                  <option value="Sponsorship / Media">Sponsorship / Media</option>
+                </select>
+              </label>
+            </div>
+            <label>Message *<textarea name="message" rows="4" required
+                placeholder="Ask about bot specs, arena dimensions, reporting times, or accommodation..."></textarea></label>
+            <div class="desk-form-foot">
+              <span id="contactStatus">AVG. RESPONSE TIME · &lt; 24 HRS</span>
+              <button type="submit" class="hud-btn-primary">Send Message →</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Multi-Step Team Registration & Digital QR Pass Modal -->
+  <div class="hud-backdrop" id="registerBackdrop" hidden>
+    <div class="hud-modal hud-reg" role="dialog" aria-modal="true" aria-labelledby="regModalTitle">
+      <div class="hud-modal-head">
+        <div>
+          <p class="hud-kicker">MISSION AIRA A27 · ENTRY TERMINAL</p>
+          <h2 id="regModalTitle">REGISTER YOUR SQUAD</h2>
+        </div>
+        <button type="button" class="hud-close" data-close-modal aria-label="Close">×</button>
+      </div>
+
+      <div class="reg-steps" id="regSteps">
+        <button type="button" class="reg-step-tab active" data-step="0"><span>01 · CATEGORY &amp; TEAM</span></button>
+        <button type="button" class="reg-step-tab" data-step="1"><span>02 · LEAD &amp; MEMBERS</span></button>
+        <button type="button" class="reg-step-tab" data-step="2"><span>03 · PAYMENT &amp; PASS</span></button>
+      </div>
+
+      <div class="hud-modal-body" id="regBody"></div>
+
+      <div class="reg-footer" id="regFooter">
+        <button type="button" class="reg-fee-trigger" id="regFeeTrigger" title="Click to open Fee Summary">
+          <span class="hud-sublabel">TOTAL PAYABLE FEE</span>
+          <strong id="regFeeLabel">—</strong>
+        </button>
+        <div class="reg-footer-actions">
+          <button type="button" class="hud-btn-ghost" id="regBackBtn" hidden>Back</button>
+          <button type="button" class="hud-btn-primary" id="regNextBtn">Proceed to Orbit</button>
+        </div>
+      </div>
+
+      <!-- Live Squad Member ID Card Preview Layer -->
+      <div class="id-preview-overlay" id="idPreviewOverlay" hidden>
+        <div class="id-preview-bar">
+          <div>
+            <p class="hud-kicker" style="margin:0">PARTICIPANT PASS PREVIEW</p>
+            <strong id="idPreviewHeading" style="font-family:Unbounded,sans-serif;font-size:15px">ID CARD
+              PREVIEW</strong>
+          </div>
+          <button type="button" class="hud-close" id="idPreviewCloseBtn" aria-label="Close ID Preview">×</button>
+        </div>
+        <div class="id-preview-stage" id="idPreviewStage"></div>
+        <div class="id-preview-foot" id="idPreviewFoot">
+          <span class="id-3d-hint">Drag or move card to rotate 360°</span>
+          <div style="display:flex;gap:10px;align-items:center">
+            <button type="button" class="hud-btn-ghost" id="idPreviewFlipBtn">Flip Card</button>
+            <button type="button" class="hud-btn-ghost" id="idPreviewBackBtn">Back</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Bill Summary Pop-up -->
+      <div class="bill-popup-backdrop" id="feeBreakdownOverlay" hidden>
+        <div class="bill-popup-wrap">
+          <button type="button" class="bill-popup-close" id="feeBreakdownCloseBtn"
+            aria-label="Close Fee Summary">×</button>
+          <div class="bill-card" id="feeBreakdownStage" role="dialog" aria-modal="true" aria-label="Fee Summary"></div>
+        </div>
+      </div>
+
+      <!-- Compact UPI Payment QR Pop-up -->
+      <div class="bill-popup-backdrop" id="paymentQrOverlay" hidden>
+        <div class="bill-popup-wrap">
+          <button type="button" class="bill-popup-close" id="paymentQrCloseBtn" aria-label="Close Payment QR">×</button>
+          <div class="bill-card" id="paymentQrStage" role="dialog" aria-modal="true" aria-label="UPI Payment QR"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Launch Clearance Pop-up (Standalone, redirects Home on any click) -->
+  <div class="bill-popup-backdrop launch-confirm-backdrop" id="launchConfirmOverlay" hidden>
+    <div class="bill-popup-wrap">
+      <div class="launch-cleared-card" id="launchConfirmStage" role="dialog" aria-modal="true"
+        aria-label="Launch Confirmation"></div>
+    </div>
+  </div>
+
+  <!-- 4b. Registration Standby Modal (Before Dec 30 Gateway Opening) -->
+  <div class="hud-backdrop" id="standbyBackdrop" hidden>
+    <div class="hud-modal hud-standby" role="dialog" aria-modal="true" aria-labelledby="standbyModalTitle">
+      <div class="hud-modal-head">
+        <div>
+          <p class="hud-kicker">MISSION AIRA A27 · REGISTRATION STANDBY</p>
+          <h2 id="standbyModalTitle">GATEWAY ON STANDBY</h2>
+        </div>
+        <button type="button" class="hud-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="standby-body">
+        <div class="standby-eclipse-stage" aria-hidden="true">
+          <div class="standby-eclipse-orbit"></div>
+          <div class="standby-eclipse-corona"></div>
+          <div class="standby-eclipse-disc"></div>
+        </div>
+        <span class="standby-badge">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"
+            aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" />
+          </svg>
+          TELEMETRY · LUNAR ECLIPSE ALIGNMENT
+        </span>
+        <h3 class="standby-title">Gateway Approaching Orbit</h3>
+        <p class="standby-copy">We know you’re excited- the registration gateway hasn’t reached orbit yet. Hold your
+          veins!</p>
+
+        <div class="standby-clock" id="standbyClock" aria-live="off">
+          <div class="standby-unit"><strong id="sbDays">00</strong><span>DAYS</span></div>
+          <i class="standby-colon" aria-hidden="true">:</i>
+          <div class="standby-unit"><strong id="sbHrs">00</strong><span>HRS</span></div>
+          <i class="standby-colon" aria-hidden="true">:</i>
+          <div class="standby-unit"><strong id="sbMins">00</strong><span>MINS</span></div>
+          <i class="standby-colon" aria-hidden="true">:</i>
+          <div class="standby-unit"><strong id="sbSecs">00</strong><span>SECS</span></div>
+          <i class="standby-colon" aria-hidden="true">:</i>
+          <div class="standby-unit is-decs"><strong id="sbDecs">00</strong><span>DECS</span></div>
+        </div>
+
+        <div class="standby-meta-grid">
+          <div class="standby-meta-card">
+            <small>REGISTRATIONS OPEN</small>
+            <strong>FROM 22 DEC, 2026 · 11:59 AM</strong>
+          </div>
+          <div class="standby-meta-card">
+            <small>MISSION LAUNCH</small>
+            <strong>JAN 23, 2027 · KAKINADA</strong>
+          </div>
+        </div>
+
+        <div class="standby-actions">
+          <button type="button" class="hud-btn-ghost" id="standbyArenasBtn">EXPLORE ARENAS</button>
+          <button type="button" class="hud-btn-primary" id="standbyGotItBtn">GOT IT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4c. Arena Reference Video Modal -->
+  <div class="hud-backdrop" id="refVideoBackdrop" hidden>
+    <div class="hud-modal" role="dialog" aria-modal="true" aria-labelledby="refVideoTitle">
+      <div class="hud-modal-head">
+        <div>
+          <p class="hud-kicker" id="refVideoKicker">COMPETITION 01 · AUTONOMOUS ROBOTICS</p>
+          <h2 id="refVideoTitle">COMET CHASE · REFERENCE VIDEO</h2>
+        </div>
+        <button type="button" class="hud-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="hud-modal-body">
+        <div class="ref-video-box" id="refVideoBox">
+          <video id="refVideoPlayer" controls playsinline preload="metadata"></video>
+          <div class="ref-video-loader" id="refVideoLoader" hidden>
+            <div class="orbit-loader" aria-hidden="true">
+              <div class="orbit-ring"></div>
+              <div class="orbit-ring"></div>
+              <div class="orbit-ring"></div>
+              <span class="orbit-core-dot"></span>
+            </div>
+            <span class="orbit-loader-label">LOADING REFERENCE VIDEO…</span>
+          </div>
+          <div class="ref-video-empty" id="refVideoEmpty" hidden>
+            <p class="hud-muted" id="refVideoSpecText" style="margin:0;max-width:46ch">
+              7 × 14 ft autonomous line-following track · 11 debris triggering stations · 3 orbits · 5 min run.
+            </p>
+            <div class="briefing-actions" style="justify-content:center;margin-top:6px">
+              <a href="./assets/comet-chase-rulebook.pdf?v=2" id="refVideoRulebookBtn" target="_blank"
+                rel="noopener noreferrer" class="hud-btn-primary">Open Rulebook PDF ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Gate Check-In / Pass Verification Modal -->
+  <div class="hud-backdrop" id="verifyBackdrop" hidden>
+    <div class="hud-modal hud-verify" role="dialog" aria-modal="true" aria-labelledby="verifyModalTitle">
+      <div class="hud-modal-head">
+        <div>
+          <p class="hud-kicker">GATE CHECK-IN · ADITYA DEGREE COLLEGE</p>
+          <h2 id="verifyModalTitle">VERIFY TEAM PASS</h2>
+        </div>
+        <button type="button" class="hud-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="hud-modal-body">
+        <form id="verifyForm" class="verify-search">
+          <input type="text" id="verifyInput" placeholder="Enter Registration ID (e.g. A27-1042)" required />
+          <button type="submit" class="hud-btn-primary">Verify</button>
+          <button type="button" class="hud-btn-ghost" id="scanQrBtn">Scan QR</button>
+        </form>
+        <div id="qrScanBox" class="qr-scan-box" hidden>
+          <video id="qrVideo" playsinline muted></video>
+          <div class="qr-scan-bar">
+            <span id="qrScanStatus">Point camera at Team Pass QR code…</span>
+            <button type="button" class="hud-btn-ghost" id="stopQrBtn">Stop Camera</button>
+          </div>
+        </div>
+        <div id="verifyResult" class="verify-result">
+          <p class="hud-muted">Enter your <code>A27-XXXX</code> Team ID or scan a pass QR code to verify official entry
+            status.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Social Media Share Modal (Verified Squad Broadcast) -->
+  <div class="hud-backdrop" id="socialMediaBackdrop" hidden>
+    <div class="hud-modal hud-verify" role="dialog" aria-modal="true" aria-labelledby="socialModalTitle">
+      <div class="hud-modal-head">
+        <div>
+          <p class="hud-kicker">MISSION AIRA A27 · SOCIAL MEDIA</p>
+          <h2 id="socialModalTitle">SOCIAL MEDIA SHARE</h2>
+        </div>
+        <button type="button" class="hud-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="hud-modal-body">
+        <form id="socialVerifyForm" class="verify-search">
+          <input type="text" id="socialTeamIdInput" placeholder="Enter Unique Team ID (e.g. A27-1042)" required />
+          <button type="submit" class="hud-btn-primary" id="socialVerifyBtn">Verify</button>
+          <button type="button" class="hud-btn-primary social-share-trigger" id="socialShareBtn" disabled>Share</button>
+        </form>
+        <div id="socialVerifyStatus" class="verify-result" style="margin-top:12px">
+          <p class="hud-muted">Enter your Unique Team ID (<code>A27-XXXX</code>) and click <strong>Verify</strong>. Once your transaction is confirmed, the <strong>Share</strong> button will be enabled.</p>
+        </div>
+        <div id="socialPlatformsPanel" class="social-platforms-panel" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <audio id="bgMusic" src="./assets/mission-theme.mp3" loop preload="auto" playsinline></audio>
+  <script type="module" src="./rocket-launch.js?v=6"></script>
+  <script>
+    (() => {
+      function dismissPrelaunch() {
+        try { localStorage.setItem('aira27_visited', '1'); } catch { }
+        document.documentElement.classList.remove('prelaunch-active');
+        var overlay = document.getElementById('launchOverlay');
+        if (overlay) overlay.hidden = true;
+        if (window.__astral && typeof window.__astral.resetFlight === 'function') {
+          window.__astral.resetFlight();
+        }
+      }
+      if (document.documentElement.classList.contains('skip-prelaunch')) {
+        dismissPrelaunch();
+      }
+      var skipBtn = document.getElementById('launchSkipBtn');
+      if (skipBtn) {
+        skipBtn.addEventListener('click', function () {
+          if (!window.__rocketLaunchMounted) dismissPrelaunch();
+        });
+      }
+      setTimeout(function () {
+        if (!window.__rocketLaunchMounted) dismissPrelaunch();
+      }, 6000);
+    })();
+  </script>
+  <script src="./experience.js?v=19"></script>
+</body>
+
+</html>
