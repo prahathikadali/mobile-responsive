@@ -1267,20 +1267,12 @@ const TEAM_MEMBERS = [
     storyCycle = storyTimeline[storyTimeline.length - 1].end;
 
     chapterRail.replaceChildren();
-    const MOBILE_TAB_NAMES = ['Home', 'Comet Chase', 'Galactic Goal', 'About', 'Perks', 'Contact'];
     railDots = storyTimeline.map((entry, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'chapter-dot' + (idx === 0 ? ' active' : '');
       btn.dataset.label = entry.c.short;
-      const tabLabel = techTeamMode
-        ? (TEAM_MEMBERS[idx]?.name || entry.c.short)
-        : (MOBILE_TAB_NAMES[idx] || entry.c.short || `0${idx + 1}`);
-      const span = document.createElement('span');
-      span.className = 'chapter-dot-label';
-      span.textContent = tabLabel;
-      btn.appendChild(span);
-      btn.setAttribute('aria-label', 'Warp to ' + (entry.c.short || tabLabel));
+      btn.setAttribute('aria-label', 'Warp to ' + (entry.c.short || '01 · Home'));
       btn.addEventListener('click', () => warpToChapter(idx));
       chapterRail.appendChild(btn);
       return btn;
@@ -1474,13 +1466,7 @@ const TEAM_MEMBERS = [
       syncPlanetAccent(slot);
       window.__triggerSideTelemetryPulse?.();
       if (slot === chapters.length - 1) lastChapterEnteredAt = performance.now();
-      railDots.forEach((d, k) => {
-        d.classList.toggle('active', k === slot);
-        if (k === slot && mobile && typeof d.scrollIntoView === 'function') {
-          d.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
-        }
-      });
-      window.__syncMobileDock?.(slot);
+      railDots.forEach((d, k) => d.classList.toggle('active', k === slot));
     }
 
     if (idx !== storyChapter) {
@@ -5236,41 +5222,6 @@ const TEAM_MEMBERS = [
   })();
   document.getElementById('menuBtn')?.addEventListener('click', () => openModal('command'));
   document.getElementById('mobileIndexBtn')?.addEventListener('click', () => openModal('command'));
-  document.getElementById('mobileDockMenuBtn')?.addEventListener('click', () => openModal('command'));
-
-  // Mobile Bottom Navigation Dock (Home, Events, Schedule, Contact)
-  const mobileDockBtns = Array.from(document.querySelectorAll('#mobileDock [data-mobile-nav]'));
-  window.__syncMobileDock = (slotIdx) => {
-    mobileDockBtns.forEach(btn => {
-      const target = btn.dataset.mobileNav;
-      const isActive =
-        (target === 'home' && slotIdx === 0) ||
-        (target === 'events' && (slotIdx === 1 || slotIdx === 2)) ||
-        (target === 'contact' && slotIdx === 5);
-      btn.classList.toggle('is-active', isActive);
-    });
-  };
-  mobileDockBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const nav = btn.dataset.mobileNav;
-      if (nav === 'home') {
-        closeAllModals();
-        if (window.__astral?.techTeamMode) window.__astral.setTechTeamMode(false);
-        window.__astral?.warpToChapter(0);
-      } else if (nav === 'events') {
-        closeAllModals();
-        if (window.__astral?.techTeamMode) window.__astral.setTechTeamMode(false);
-        window.__astral?.warpToChapter(1);
-      } else if (nav === 'schedule') {
-        openModal('briefing');
-      } else if (nav === 'contact') {
-        closeAllModals();
-        if (window.__astral?.techTeamMode) window.__astral.setTechTeamMode(false);
-        window.__astral?.warpToChapter(5);
-      }
-    });
-  });
-  window.__syncMobileDock(0);
 
   // Support ?verify=A27-XXXX deep link from scanned QR code
   const qVerify = new URLSearchParams(location.search).get('verify');

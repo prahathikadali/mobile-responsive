@@ -1339,11 +1339,6 @@ html.tech-team-active .hero #storyTitle {
   box-shadow: 0 0 12px rgba(56, 189, 248, .7);
 }
 
-.chapter-dot-label,
-.mobile-dock {
-  display: none;
-}
-
 /* Footer */
 .ui>footer {
   min-height: var(--frame-row);
@@ -4001,19 +3996,21 @@ html.comet-active #cometCursor {
   .scene-guides .guide-left,
   .scene-guides .guide-right,
   .scene-guides .guide-mid,
+  .scene-guides .guide-bottom,
   .scene-guides .junction {
     display: none;
   }
 
   .ui>header {
-    gap: 8px;
+    gap: 6px;
     min-height: 44px;
   }
 
   .brand {
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
     flex: 1 1 auto;
+    justify-content: flex-start;
     min-height: 44px;
   }
 
@@ -4027,81 +4024,88 @@ html.comet-active #cometCursor {
   }
 
   .brand .brand-mark {
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
     flex-shrink: 0;
   }
 
   .brand-text strong,
   .brand-text strong.scramble-item {
-    font-size: clamp(10px, 2.9vw, 12px);
-    letter-spacing: .07em;
+    font-size: clamp(9.5px, 2.7vw, 11.5px);
+    letter-spacing: .04em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .header-end {
-    gap: 6px;
+    gap: 5px;
     flex-shrink: 0;
   }
 
   .cta-pill {
-    min-height: 44px;
-    height: auto;
-    padding: 0 12px;
-    font-size: clamp(9.5px, 2.5vw, 10.5px);
-    letter-spacing: .09em;
+    position: relative;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 9px;
+    font-size: clamp(8.5px, 2.3vw, 10px);
+    letter-spacing: .06em;
     flex-shrink: 0;
     background: rgba(15, 17, 21, 0.88);
     border-color: var(--gold-border);
     color: var(--gold);
   }
 
+  .cta-pill::before {
+    content: '';
+    position: absolute;
+    inset: -5px -2px;
+  }
+
   .cta-update-pill {
-    padding: 0 10px;
-    gap: 5px;
+    padding: 0 8px;
+    gap: 4px;
     background: rgba(15, 17, 21, 0.88);
     border-color: rgba(212, 175, 55, 0.42);
     color: #fde68a;
   }
 
   .update-new-tag {
-    padding: 2px 5px;
-    font-size: 8px;
-    letter-spacing: 0.08em;
+    padding: 2px 4px;
+    font-size: 7.5px;
+    letter-spacing: 0.06em;
   }
 
-  @media (max-width: 400px) {
+  @media (max-width: 359px) {
     :root {
-      --frame-row: 94px;
+      --frame-row: 86px;
     }
 
     .ui>header {
       flex-wrap: wrap;
-      row-gap: 6px;
+      row-gap: 4px;
     }
 
     .brand {
       flex: 1 1 100%;
-      justify-content: space-between;
+      justify-content: flex-start;
     }
 
     .header-end {
       width: 100%;
-      display: grid;
-      grid-template-columns: auto 1fr;
+      display: flex;
+      justify-content: flex-start;
       gap: 6px;
     }
 
     .cta-pill {
       padding: 0 10px;
-      font-size: 9.5px;
-      letter-spacing: .07em;
+      font-size: 9px;
+      letter-spacing: .06em;
     }
   }
 
-  /* Sub-header Utility Row: Sound Left + 4 Quick Orbs Right (All >= 44x44px) */
+  /* Sub-header Quick Links Orbs (Top-Right, >= 44x44px hit target) */
   .ui>.socials {
     display: flex;
     position: fixed;
@@ -4115,15 +4119,21 @@ html.comet-active #cometCursor {
   }
 
   .ui>.socials .social {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     background: rgba(15, 17, 21, 0.88);
     border-color: rgba(255, 255, 255, 0.16);
   }
 
+  .ui>.socials .social::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+  }
+
   .ui>.socials .social svg:not(.proximity-ring) {
-    width: 17px;
-    height: 17px;
+    width: 16px;
+    height: 16px;
   }
 
   .socials .social::after {
@@ -4140,21 +4150,21 @@ html.comet-active #cometCursor {
     left: var(--side-inset);
     right: var(--side-inset);
     width: auto;
-    top: calc(var(--frame-top) + 66px);
+    top: calc(var(--frame-top) + 56px);
     text-align: center;
     transform: translate3d(0, 0, var(--story-z, 0px));
     transform-origin: center top;
-    max-height: calc(100dvh - var(--frame-top) - 188px);
+    max-height: calc(100dvh - var(--frame-top) - 160px);
   }
 
   .ui .hero.has-panel-extra {
-    top: calc(var(--frame-top) + 58px);
+    top: calc(var(--frame-top) + 50px);
   }
 
   html.tech-team-active .ui .hero,
   html.tech-team-active .ui .hero[data-side] {
-    top: 52%;
-    max-height: calc(100dvh - 52% - 126px);
+    top: 53%;
+    max-height: calc(100dvh - 53% - 105px);
     transform: translate3d(0, 0, var(--story-z, 0px));
     transform-origin: center top;
   }
@@ -4263,42 +4273,42 @@ html.comet-active #cometCursor {
     letter-spacing: 0.12em;
   }
 
-  /* Touch-Friendly Horizontal Planet Tabs (Minimum 44x44px Hit Targets) */
+  /* Sleek Laptop-Style Chapter Dot Rail with Touch-Friendly Hit Targets */
   .chapter-rail {
     position: fixed;
     left: 50%;
-    bottom: calc(64px + env(safe-area-inset-bottom));
+    bottom: calc(104px + env(safe-area-inset-bottom));
     transform: translateX(-50%);
-    max-width: calc(100vw - 20px);
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-x;
-    gap: 4px;
-    padding: 2px 6px;
-    background: rgba(8, 10, 15, 0.9);
-    border: 1px solid var(--gold-border);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+    gap: 2px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    background: rgba(8, 10, 15, .65);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
     z-index: 7;
   }
 
-  .chapter-rail::-webkit-scrollbar {
-    display: none;
-  }
-
   .chapter-dot {
+    position: relative;
     width: auto;
     height: auto;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 5px 3px;
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    min-width: 28px;
+    min-height: 36px;
+    padding: 0;
+    display: inline-grid;
+    place-items: center;
     background: transparent;
     box-shadow: none;
+  }
+
+  .chapter-dot::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(244, 239, 233, .28);
+    transition: width .28s ease, background .28s ease;
   }
 
   .chapter-dot.active {
@@ -4307,142 +4317,91 @@ html.comet-active #cometCursor {
     box-shadow: none;
   }
 
-  .chapter-dot-label {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 32px;
-    padding: 0 11px;
-    border-radius: 999px;
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    color: rgba(244, 244, 245, 0.76);
-    background: rgba(15, 17, 21, 0.92);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    transition: background .2s ease, color .2s ease, border-color .2s ease;
-  }
-
-  .chapter-dot.active .chapter-dot-label {
-    background: var(--gold);
-    border-color: #fde68a;
-    color: #080A0F;
-    font-weight: 700;
-    box-shadow: 0 0 14px rgba(212, 175, 55, 0.42);
+  .chapter-dot.active::before {
+    width: 22px;
+    background: var(--accent);
+    box-shadow: 0 0 12px rgba(56, 189, 248, .7);
   }
 
   .chapter-dot::after {
     display: none !important;
   }
 
-  /* Thumb-Zone Mobile Navigation Bar */
-  .mobile-dock {
-    position: fixed;
-    left: 10px;
-    right: 10px;
-    bottom: max(8px, env(safe-area-inset-bottom));
-    z-index: 8;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 4px;
-    padding: 4px 6px;
-    border-radius: 18px;
-    background: rgba(8, 10, 15, 0.95);
-    border: 1px solid rgba(212, 175, 55, 0.28);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-    pointer-events: auto;
-  }
-
-  .mobile-dock-btn {
-    min-height: 46px;
-    min-width: 44px;
-    padding: 4px 2px;
-    border-radius: 12px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    color: rgba(244, 244, 245, 0.72);
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    transition: color .2s ease, background .2s ease, transform .15s ease;
-  }
-
-  .mobile-dock-btn svg {
-    width: 17px;
-    height: 17px;
-    flex-shrink: 0;
-  }
-
-  .mobile-dock-btn.is-active {
-    color: var(--gold);
-    background: var(--gold-soft);
-  }
-
-  .mobile-dock-btn:active {
-    transform: scale(0.95);
-  }
-
+  /* Clean Laptop-Style Footer on Mobile */
   .ui>footer {
-    margin-inline: 0;
-    display: block;
-    min-height: 0;
+    margin-inline: 2px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 4px;
+    min-height: var(--frame-row);
   }
 
   .ui>footer .coords {
-    position: fixed;
-    left: 50%;
-    bottom: calc(116px + env(safe-area-inset-bottom));
-    transform: translateX(-50%);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 11px;
-    border-radius: 999px;
-    background: rgba(8, 10, 15, 0.78);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    text-align: center;
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    text-align: left;
     font-size: 9px;
-    line-height: 1.2;
-    white-space: nowrap;
-    max-width: calc(100vw - 24px);
+    line-height: 1.35;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    pointer-events: none;
+    white-space: nowrap;
   }
 
-  .ui>footer .coords strong {
-    display: inline;
-  }
-
-  .ui>footer .controls,
   .ui>footer .mobile-share {
-    display: none !important;
-    pointer-events: none !important;
+    display: grid !important;
+    place-items: center;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    pointer-events: auto !important;
+  }
+
+  .ui>footer .mobile-share svg {
+    width: 17px;
+    height: 17px;
   }
 
   .ui>footer .sound {
-    position: fixed;
-    left: clamp(10px, 3vw, 18px);
-    top: calc(var(--frame-top) + 6px);
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
     width: 44px;
     height: 44px;
-    z-index: 6;
-    background: rgba(15, 17, 21, 0.88);
-    border-color: rgba(255, 255, 255, 0.16);
+  }
+
+  .ui>footer .controls {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .controls span {
+    font-size: 8.5px;
+    letter-spacing: .16em;
+  }
+
+  .footer-credit {
+    font-size: 9px;
+    line-height: 1.25;
+    max-width: 92vw;
   }
 
   .notice {
-    bottom: calc(144px + env(safe-area-inset-bottom));
+    bottom: calc(var(--frame-bottom) + 84px);
     max-width: calc(100vw - 24px);
   }
 
