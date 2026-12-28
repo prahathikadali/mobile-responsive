@@ -4076,9 +4076,9 @@ html.comet-active #cometCursor {
     letter-spacing: 0.06em;
   }
 
-  @media (max-width: 359px) {
+  @media (max-width: 440px) {
     :root {
-      --frame-row: 86px;
+      --frame-row: 84px;
     }
 
     .ui>header {
@@ -4091,17 +4091,23 @@ html.comet-active #cometCursor {
       justify-content: flex-start;
     }
 
+    .brand-text strong,
+    .brand-text strong.scramble-item {
+      font-size: 11px;
+      letter-spacing: .08em;
+    }
+
     .header-end {
       width: 100%;
       display: flex;
       justify-content: flex-start;
-      gap: 6px;
+      gap: 8px;
     }
 
     .cta-pill {
-      padding: 0 10px;
-      font-size: 9px;
-      letter-spacing: .06em;
+      padding: 0 12px;
+      font-size: 9.5px;
+      letter-spacing: .08em;
     }
   }
 
@@ -4277,7 +4283,7 @@ html.comet-active #cometCursor {
   .chapter-rail {
     position: fixed;
     left: 50%;
-    bottom: calc(104px + env(safe-area-inset-bottom));
+    bottom: calc(var(--frame-bottom) + 52px);
     transform: translateX(-50%);
     gap: 2px;
     padding: 2px 10px;
