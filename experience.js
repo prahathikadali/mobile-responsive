@@ -1164,6 +1164,7 @@ const TEAM_MEMBERS = [
       label: 'COMPETITION 01 · ZERO HUMAN TOUCH',
       short: '02 · Comet Chase',
       title: ['COMET', 'CHASE'],
+      mobileSingleLine: true,
       subtitleFirst: true,
       telemetry: ['Autonomous Robotics', '1ST ₹1,00,000 · 2ND ₹50,000'],
       side: 'low-right',
@@ -1178,6 +1179,7 @@ const TEAM_MEMBERS = [
       label: 'COMPETITION 02 · 1v1 KNOCKOUT',
       short: '03 · Galactic Goal',
       title: ['GALACTIC', 'GOAL'],
+      mobileSingleLine: true,
       subtitleFirst: true,
       telemetry: ['Robo Football', '1ST ₹1,00,000 · 2ND ₹50,000'],
       side: 'high-left',
@@ -1200,6 +1202,7 @@ const TEAM_MEMBERS = [
       label: 'PARTICIPANT PERKS & LOGISTICS',
       short: '05 · Perks & Stay',
       title: ['PERKS', '& STAY'],
+      mobileSingleLine: true,
       telemetry: ['₹3,00,000 TOTAL PRIZE POOL ACROSS BOTH ARENAS', 'BUILT FOR TEAMS FROM PRACTICE RUNS TO FINALS', ''],
       side: 'left',
       span: 520,
@@ -1208,6 +1211,7 @@ const TEAM_MEMBERS = [
       label: 'COMPETITION CHECK-IN & CONTACT',
       short: '06 · Contact',
       title: ['YOUR BOT', 'OUR ARENA'],
+      mobileSingleLine: true,
       telemetry: ['COMPETITION CHECK-IN 07:30–10:00 AM · ADITYA DEGREE COLLEGE, KAKINADA', '', ''],
       side: 'right',
       span: 520,
@@ -1488,6 +1492,7 @@ const TEAM_MEMBERS = [
         storyEyebrow.textContent = c.label;
       }
       buildTitle(c);
+      story.classList.toggle('mobile-single-line', Boolean(c.mobileSingleLine));
       buildActions(c);
       buildStoryPanelExtra(slot);
       story.classList.toggle('has-panel-extra', Boolean(storyPanelExtra && !storyPanelExtra.hidden));
