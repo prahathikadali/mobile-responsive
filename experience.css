@@ -4167,7 +4167,23 @@ html.comet-active #cometCursor {
   }
 
   .ui .hero.has-panel-extra {
-    top: calc(var(--frame-top) + 50px);
+    top: calc(var(--frame-top) + 46px);
+    max-height: none;
+  }
+
+  .ui .hero.has-panel-extra #storyTitle {
+    font-size: clamp(20px, 6vw, 34px);
+    line-height: 1.02;
+  }
+
+  .ui .hero.has-panel-extra .eyebrow {
+    margin-bottom: 4px;
+  }
+
+  .ui .hero.has-panel-extra .story-support.telemetry {
+    margin-top: 6px;
+    font-size: clamp(10.5px, 2.8vw, 12.5px);
+    line-height: 1.35;
   }
 
   html.tech-team-active .ui .hero,
@@ -4435,13 +4451,11 @@ html.comet-active #cometCursor {
   }
 
   .story-panel-extra {
-    max-height: clamp(110px, 23dvh, 210px);
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-y;
-    overscroll-behavior: contain;
+    max-height: none;
+    overflow: visible;
+    touch-action: none;
     pointer-events: auto;
-    margin-top: 10px;
+    margin-top: 8px;
   }
 
   /* Prevent iOS Safari input auto-zoom (< 16px) and keep touch controls crisp */
@@ -4491,20 +4505,36 @@ html.comet-active #cometCursor {
   .story-prize-card,
   .story-dir-group,
   .story-prize-total {
-    padding: 10px 12px;
+    padding: 8px 11px;
     background: rgba(15, 17, 21, 0.92);
     border-color: rgba(212, 175, 55, 0.24);
   }
 
+  .story-prize-card small,
+  .story-dir-group small {
+    font-size: 9px;
+    margin-bottom: 2px;
+  }
+
+  .story-prize-card strong {
+    font-size: 12px;
+    margin-bottom: 2px;
+  }
+
   .story-prize-card p,
   .story-dir-group p {
-    font-size: 11.5px;
-    line-height: 1.45;
+    font-size: 10.5px;
+    line-height: 1.38;
   }
 
   .story-dir-group a {
     display: inline-block;
-    padding: 4px 2px;
+    padding: 2px 3px;
+  }
+
+  .story-dir-email {
+    margin-top: 6px;
+    font-size: 10.5px;
   }
 
   .hud-close,
@@ -5160,15 +5190,31 @@ body {
   .ui .hero,
   .ui .hero[data-side],
   .ui .hero[data-side="center"] {
-    top: calc(var(--frame-top) + 48px);
+    top: calc(var(--frame-top) + 46px);
   }
 
   .ui .hero.has-panel-extra {
-    top: calc(var(--frame-top) + 44px);
+    top: calc(var(--frame-top) + 42px);
+  }
+
+  .ui .hero.has-panel-extra #storyTitle {
+    font-size: clamp(18px, 5.2vw, 28px);
   }
 
   .story-panel-extra {
-    max-height: 19dvh;
+    max-height: none;
+    overflow: visible;
+    margin-top: 6px;
+  }
+
+  .story-prize-grid,
+  .story-dir-grid {
+    gap: 6px;
+  }
+
+  .story-prize-card,
+  .story-dir-group {
+    padding: 6px 10px;
   }
 }
 

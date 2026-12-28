@@ -561,13 +561,8 @@ const TEAM_MEMBERS = [
 
   if (window.PointerEvent) {
     let finger = null;
-    const isScrollableExtra = (el) => {
-      const box = el?.closest?.('.story-panel-extra');
-      return Boolean(box && box.scrollHeight > box.clientHeight + 2);
-    };
     const shouldIgnoreTouchTarget = (t) => !t || typeof t.closest !== 'function' ||
-      Boolean(t.closest('button, a, input, select, textarea, label, .hud-backdrop, .chapter-rail')) ||
-      isScrollableExtra(t);
+      Boolean(t.closest('button, a, input, select, textarea, label, .hud-backdrop, .chapter-rail'));
 
     window.addEventListener('pointerdown', e => {
       if (isModalOpen() || e.pointerType === 'mouse' || (finger !== null && touch !== null)) return;
