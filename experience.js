@@ -306,7 +306,7 @@ const TEAM_MEMBERS = [
     H = Math.max(1, canvas.clientHeight || innerHeight);
     mobile = W <= 768 || (matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches && W <= 960);
     isPortrait = W < H && W <= 1040;
-    D = Math.min(devicePixelRatio || 1, mobile ? 1.25 : 1.65, Math.sqrt((mobile ? 650000 : 4000000) / (W * H)));
+    D = Math.min(devicePixelRatio || 1, mobile ? 1.4 : 1.65, Math.sqrt((mobile ? 750000 : 4000000) / (W * H)));
     F = isPortrait ? Math.min(H * 0.84, W * 1.45) : (W <= 1040 ? H * 0.86 : H * 0.91);
     canvas.width = Math.max(1, Math.round(W * D));
     canvas.height = Math.max(1, Math.round(H * D));
@@ -561,17 +561,24 @@ const TEAM_MEMBERS = [
 
   if (window.PointerEvent) {
     let finger = null;
-    canvas.addEventListener('pointerdown', e => {
+    const isScrollableExtra = (el) => {
+      const box = el?.closest?.('.story-panel-extra');
+      return Boolean(box && box.scrollHeight > box.clientHeight + 2);
+    };
+    const shouldIgnoreTouchTarget = (t) => !t || typeof t.closest !== 'function' ||
+      Boolean(t.closest('button, a, input, select, textarea, label, .hud-backdrop, .chapter-rail')) ||
+      isScrollableExtra(t);
+
+    window.addEventListener('pointerdown', e => {
       if (isModalOpen() || e.pointerType === 'mouse' || (finger !== null && touch !== null)) return;
+      if (shouldIgnoreTouchTarget(e.target)) return;
       finger = e.pointerId;
       beginFinger(e.clientX, e.clientY);
-      try { canvas.setPointerCapture(finger); } catch (_) { }
     }, { passive: true });
-    canvas.addEventListener('pointermove', e => { if (finger === e.pointerId) moveFinger(e.clientX, e.clientY); }, { passive: true });
+    window.addEventListener('pointermove', e => { if (finger === e.pointerId) moveFinger(e.clientX, e.clientY); }, { passive: true });
     const end = e => { if (finger === e.pointerId) { finger = null; touchFinish(); } };
-    canvas.addEventListener('pointerup', end);
-    canvas.addEventListener('pointercancel', end);
-    canvas.addEventListener('lostpointercapture', end);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
   }
 
   addEventListener('keydown', e => {
@@ -1438,7 +1445,7 @@ const TEAM_MEMBERS = [
       if (lu > 0.56) return Math.pow((lu - 0.56) / 0.44, 1.4) * maxNearBlur;
       return 0;
     };
-    const toFilter = (px) => (px > (mobile ? 0.65 : 0.15) ? `blur(${px.toFixed(2)}px)` : 'none');
+    const toFilter = (px) => (mobile ? 'none' : (px > 0.15 ? `blur(${px.toFixed(2)}px)` : 'none'));
 
     const uEyebrow = clamp(u - 0.045, 0, 1);
     const uSupport = clamp(u + 0.045, 0, 1);
@@ -1550,10 +1557,6 @@ const TEAM_MEMBERS = [
   function frame(now) {
     sceneFrame = 0;
     if (document.hidden) return;
-    if (mobile && now - lastDraw < 31) {
-      sceneFrame = requestAnimationFrame(frame);
-      return;
-    }
     lastDraw = now;
     const dt = Math.min(0.10, (now - last) / 1000);
     last = now;

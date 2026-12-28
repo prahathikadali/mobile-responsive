@@ -4099,8 +4099,8 @@ html.comet-active #cometCursor {
 
     .header-end {
       width: 100%;
-      display: flex;
-      justify-content: flex-start;
+      display: grid;
+      grid-template-columns: auto 1fr;
       gap: 8px;
     }
 
@@ -4108,6 +4108,7 @@ html.comet-active #cometCursor {
       padding: 0 12px;
       font-size: 9.5px;
       letter-spacing: .08em;
+      justify-content: center;
     }
   }
 
@@ -4127,8 +4128,10 @@ html.comet-active #cometCursor {
   .ui>.socials .social {
     width: 40px;
     height: 40px;
-    background: rgba(15, 17, 21, 0.88);
-    border-color: rgba(255, 255, 255, 0.16);
+    background: rgba(15, 17, 21, 0.92);
+    border-color: rgba(212, 175, 55, 0.25);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .ui>.socials .social::before {
@@ -4325,8 +4328,8 @@ html.comet-active #cometCursor {
 
   .chapter-dot.active::before {
     width: 22px;
-    background: var(--accent);
-    box-shadow: 0 0 12px rgba(56, 189, 248, .7);
+    background: var(--gold);
+    box-shadow: 0 0 12px rgba(212, 175, 55, .65);
   }
 
   .chapter-dot::after {
@@ -4432,12 +4435,57 @@ html.comet-active #cometCursor {
   }
 
   .story-panel-extra {
-    max-height: 24dvh;
+    max-height: clamp(110px, 23dvh, 210px);
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
     overscroll-behavior: contain;
     pointer-events: auto;
     margin-top: 10px;
+  }
+
+  /* Prevent iOS Safari input auto-zoom (< 16px) and keep touch controls crisp */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea,
+  #faqSearchInput,
+  #registerBackdrop input:not([type="checkbox"]):not([type="radio"]),
+  #registerBackdrop select,
+  #registerBackdrop textarea {
+    font-size: 16px !important;
+  }
+
+  .verify-search {
+    flex-direction: column;
+  }
+
+  .verify-search input {
+    min-width: 0;
+  }
+
+  .pay-proof-drop {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .hud-backdrop {
+    padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+    background: rgba(5, 7, 12, 0.88);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .hud-modal-body {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .glass,
+  .sound,
+  .story-pill,
+  .chapter-rail {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .story-prize-card,
@@ -5112,15 +5160,61 @@ body {
   .ui .hero,
   .ui .hero[data-side],
   .ui .hero[data-side="center"] {
-    top: calc(var(--frame-top) + 56px);
+    top: calc(var(--frame-top) + 48px);
   }
 
   .ui .hero.has-panel-extra {
-    top: calc(var(--frame-top) + 52px);
+    top: calc(var(--frame-top) + 44px);
   }
 
   .story-panel-extra {
     max-height: 19dvh;
+  }
+}
+
+/* Mobile Landscape Framing (short height viewports) */
+@media (max-height: 520px) and (max-width: 920px) {
+  :root {
+    --frame-row: 36px;
+    --frame-top-pad: 6px;
+    --frame-bottom-pad: 6px;
+  }
+
+  .ui>.socials {
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .ui>.socials .social {
+    width: 36px;
+    height: 36px;
+  }
+
+  .ui .hero,
+  .ui .hero[data-side],
+  .ui .hero[data-side="center"] {
+    top: 46%;
+    left: 48px;
+    right: 54px;
+    transform: translate3d(0, -50%, var(--story-z, 0px));
+    transform-origin: center center;
+    max-height: calc(100dvh - 108px);
+  }
+
+  .hero #storyTitle,
+  .hero[data-side="center"] #storyTitle {
+    font-size: clamp(20px, 5vw, 32px);
+  }
+
+  .chapter-rail {
+    bottom: calc(var(--frame-bottom) + 6px);
+  }
+
+  .ui>footer .controls {
+    display: none;
   }
 }
 

@@ -767,11 +767,13 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
       }
     }
 
-    // Studio environment reflection for metallic rocket/tower surfaces
-    pmrem = new THREE.PMREMGenerator(renderer);
-    envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.36;
+    // Studio environment reflection for metallic rocket/tower surfaces (desktop only for fast mobile init)
+    if (!isMobile) {
+      pmrem = new THREE.PMREMGenerator(renderer);
+      envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+      scene.environment = envRT.texture;
+      scene.environmentIntensity = 0.36;
+    }
 
     // Night Launch Complex Lighting
     const hemi = new THREE.HemisphereLight(0x6bb7ff, 0x060a14, 0.55);
