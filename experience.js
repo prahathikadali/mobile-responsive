@@ -1432,31 +1432,24 @@ const TEAM_MEMBERS = [
     const u = clamp(phase / entry.span, 0, 1);
     const transition = smooth(0.70, 1.00, u);
 
-    // Cinematic Z-Axis Fly-Through (inside CSS perspective: 900px) + Optical Rack Focus
-    const zPos = reduced ? 0 : (760 - 2110 * Math.pow(1 - u, 2.345));
-    const spread = reduced ? 0 : (u > 0.55 ? Math.pow((u - 0.55) / 0.45, 1.8) * 0.28 : 0);
+    // Static, stable HUD presentation (zero Z-axis zoom in/out, letter spread, or blur)
+    const zPos = 0;
+    const spread = 0;
 
-    const maxFarBlur = mobile ? 4 : 12;
-    const maxNearBlur = mobile ? 5 : 13;
-    const focusBlur = (lu) => {
-      if (reduced) return 0;
-      if (lu < 0.24) return Math.pow((0.24 - lu) / 0.24, 1.45) * maxFarBlur;
-      if (lu > 0.56) return Math.pow((lu - 0.56) / 0.44, 1.4) * maxNearBlur;
-      return 0;
-    };
-    const toFilter = (px) => (mobile ? 'none' : (px > 0.15 ? `blur(${px.toFixed(2)}px)` : 'none'));
+    const focusBlur = () => 0;
+    const toFilter = () => 'none';
 
-    const uEyebrow = clamp(u - 0.045, 0, 1);
-    const uSupport = clamp(u + 0.045, 0, 1);
-    const a = smooth(0.00, 0.18, u) * (1 - smooth(0.68, 0.97, u));
-    const aEyebrow = smooth(0.02, 0.22, uEyebrow) * (1 - smooth(0.70, 0.99, uEyebrow));
-    const aSupport = smooth(0.00, 0.16, uSupport) * (1 - smooth(0.62, 0.92, uSupport));
+    const uEyebrow = clamp(u - 0.025, 0, 1);
+    const uSupport = clamp(u + 0.025, 0, 1);
+    const a = smooth(0.00, 0.14, u) * (1 - smooth(0.74, 0.98, u));
+    const aEyebrow = smooth(0.02, 0.16, uEyebrow) * (1 - smooth(0.74, 0.98, uEyebrow));
+    const aSupport = smooth(0.00, 0.14, uSupport) * (1 - smooth(0.70, 0.96, uSupport));
     teamZAnim = {
       slot,
-      zPos,
-      scale: 900 / Math.max(70, 900 - zPos),
+      zPos: 0,
+      scale: 1,
       alpha: a,
-      blur: focusBlur(u),
+      blur: 0,
     };
 
     currentPlanetSection = slot;
@@ -1540,7 +1533,7 @@ const TEAM_MEMBERS = [
       story.classList.toggle('visible', vis);
       story.setAttribute('aria-hidden', String(!vis));
     }
-    const inter = a > 0.45 && zPos >= -350 && zPos <= 480;
+    const inter = a > 0.45;
     if (inter !== lastInteractive) {
       lastInteractive = inter;
       story.classList.toggle('interactive', inter);

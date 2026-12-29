@@ -858,10 +858,9 @@ nav .scramble-glyph.scrambling {
   text-align: left;
   transform-style: preserve-3d;
   transform-origin: center center;
-  transform: translate3d(0, -50%, var(--story-z));
+  transform: translate3d(0, -50%, 0px);
   visibility: hidden;
   pointer-events: none;
-  will-change: transform;
 }
 
 .hero.visible {
@@ -898,7 +897,7 @@ nav .scramble-glyph.scrambling {
   right: auto;
   top: 47.5%;
   text-align: center;
-  transform: translate3d(-50%, -50%, var(--story-z));
+  transform: translate3d(-50%, -50%, 0px);
 }
 
 .hero .eyebrow {
@@ -908,10 +907,9 @@ nav .scramble-glyph.scrambling {
   letter-spacing: .28em;
   text-transform: uppercase;
   color: var(--accent);
-  transform: translateZ(-80px);
+  transform: none;
   opacity: var(--eyebrow-alpha);
-  filter: var(--eyebrow-filter);
-  will-change: transform, opacity, filter;
+  filter: none;
 }
 
 .hero .eyebrow .eyebrow-main {
@@ -937,15 +935,14 @@ nav .scramble-glyph.scrambling {
   font-style: normal;
   font-size: clamp(32px, 5.8vw, 88px);
   line-height: 1.02;
-  letter-spacing: calc(.075em + var(--story-spread));
+  letter-spacing: .075em;
   text-transform: uppercase;
   color: #F4F4F5;
   margin: 0;
   text-shadow: 0 4px 32px rgba(3, 5, 12, .78);
-  transform: translateZ(0px);
+  transform: none;
   opacity: var(--story-alpha);
-  filter: var(--title-filter);
-  will-change: transform, opacity, filter;
+  filter: none;
 }
 
 .hero h1 .story-line {
@@ -970,11 +967,10 @@ nav .scramble-glyph.scrambling {
   text-transform: uppercase;
   color: rgba(244, 239, 233, .92);
   text-align: left;
-  transform: translateZ(65px);
+  transform: none;
   opacity: var(--support-alpha);
-  filter: var(--support-filter);
+  filter: none;
   text-shadow: 0 2px 15px #03050caa;
-  will-change: transform, opacity, filter;
 }
 
 .telemetry-copy {
@@ -1027,9 +1023,9 @@ nav .scramble-glyph.scrambling {
 /* Rich Story Panel Extra (Section 05 Prize Breakdown & Section 06 Contact Directory) */
 .story-panel-extra {
   margin-top: 16px;
-  transform: translateZ(85px);
+  transform: none;
   opacity: var(--support-alpha);
-  filter: var(--support-filter);
+  filter: none;
   pointer-events: none;
 }
 
@@ -1192,9 +1188,9 @@ nav .scramble-glyph.scrambling {
   gap: 10px;
   margin-top: 22px;
   pointer-events: none;
-  transform: translateZ(95px);
+  transform: none;
   opacity: var(--support-alpha);
-  filter: var(--support-filter);
+  filter: none;
 }
 
 .hero.visible.interactive .story-actions {
@@ -5544,12 +5540,11 @@ html.prelaunch-active #runtimeHint {
   background: #05060b;
   overflow: hidden;
   opacity: 1;
-  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .launch-overlay.is-exiting {
   opacity: 0;
-  transform: scale(1.03);
   pointer-events: none;
 }
 
