@@ -1,10 +1,5 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 (() => {
   'use strict';
@@ -12,7 +7,11 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   const overlay = document.getElementById('launchOverlay');
   const canvas = document.getElementById('launchCanvas');
   let returningVisit = false;
-  try { returningVisit = localStorage.getItem('aira27_visited') === '1'; } catch { }
+  try {
+    localStorage.removeItem('aira27_visited');
+    const forceLaunch = new URLSearchParams(location.search).get('launch') === '1';
+    returningVisit = !forceLaunch && sessionStorage.getItem('aira27_launch_done') === '1';
+  } catch { }
   if (!overlay || !canvas || returningVisit) {
     document.documentElement.classList.remove('prelaunch-active');
     if (overlay) overlay.hidden = true;
@@ -564,9 +563,11 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
     }
   }
 
-  function finishLaunch(immediate = false) {
+  function finishLaunch(immediate = false, markSessionDone = !immediate) {
     if (finished) return;
-    try { localStorage.setItem('aira27_visited', '1'); } catch { }
+    if (markSessionDone) {
+      try { sessionStorage.setItem('aira27_launch_done', '1'); } catch { }
+    }
     if (!immediate && renderer && renderer.xr && renderer.xr.isPresenting && typeof enterVrSpaceMode === 'function') {
       enterVrSpaceMode();
       return;
@@ -612,20 +613,13 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
     setTimeout(cleanup, 920);
   }
 
-  skipBtn?.addEventListener('click', () => finishLaunch(true));
+  skipBtn?.addEventListener('click', () => finishLaunch(true, true));
 
   window.addEventListener('keydown', (e) => {
     if (!finished && e.key === 'Escape') {
-      finishLaunch(true);
+      finishLaunch(true, true);
     }
   });
-
-  // Safety fallback: never strand user if CDN or GLB stalls
-  safetyTimer = setTimeout(() => {
-    if (phase === 'loading') {
-      finishLaunch(true);
-    }
-  }, 24000);
 
   // Three.js scene & postprocessing references for cleanup
   let renderer = null;
@@ -715,20 +709,35 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   }
 
   try {
-    renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: !isMobile,
-      alpha: false,
-      powerPreference: 'high-performance',
-      xrCompatible: true,
-    });
+    const viewW = Math.max(window.innerWidth || 0, canvas.clientWidth || 0, 320);
+    const viewH = Math.max(window.innerHeight || 0, canvas.clientHeight || 0, 480);
+
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: !isMobile,
+        alpha: false,
+        powerPreference: isMobile ? 'default' : 'high-performance',
+        xrCompatible: !isMobile,
+      });
+    } catch {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: false,
+        alpha: false,
+      });
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 2));
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    renderer.setSize(viewW, viewH, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.xr.enabled = true;
-    renderer.xr.setReferenceSpaceType('local');
+    if (!isMobile && renderer.xr) {
+      try {
+        renderer.xr.enabled = true;
+        renderer.xr.setReferenceSpaceType('local');
+      } catch { }
+    }
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x03050b);
@@ -736,7 +745,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
     camera = new THREE.PerspectiveCamera(
       isMobile ? 54 : 44,
-      window.innerWidth / Math.max(window.innerHeight, 1),
+      viewW / Math.max(viewH, 1),
       0.1,
       600
     );
@@ -746,33 +755,44 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
     camera.position.set(6.5, 3.2, isMobile ? 21 : 17.5);
     camera.lookAt(0, 5.2, 0);
 
-    // Post-Processing Bloom for desktop; skipped on mobile for smooth FPS & battery efficiency
+    // Desktop-only postprocessing & studio IBL loaded dynamically so mobile boots fast
     if (!isMobile) {
-      try {
-        composer = new EffectComposer(renderer);
-        const renderPass = new RenderPass(scene, camera);
-        bloomPass = new UnrealBloomPass(
-          new THREE.Vector2(window.innerWidth, window.innerHeight),
-          0.58,
-          0.55,
-          0.72
-        );
-        const outputPass = new OutputPass();
-        composer.addPass(renderPass);
-        composer.addPass(bloomPass);
-        composer.addPass(outputPass);
-      } catch {
-        composer = null;
-        bloomPass = null;
-      }
-    }
-
-    // Studio environment reflection for metallic rocket/tower surfaces (desktop only for fast mobile init)
-    if (!isMobile) {
-      pmrem = new THREE.PMREMGenerator(renderer);
-      envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-      scene.environment = envRT.texture;
-      scene.environmentIntensity = 0.36;
+      Promise.all([
+        import('three/addons/environments/RoomEnvironment.js'),
+        import('three/addons/postprocessing/EffectComposer.js'),
+        import('three/addons/postprocessing/RenderPass.js'),
+        import('three/addons/postprocessing/UnrealBloomPass.js'),
+        import('three/addons/postprocessing/OutputPass.js'),
+      ]).then(([
+        { RoomEnvironment },
+        { EffectComposer },
+        { RenderPass },
+        { UnrealBloomPass },
+        { OutputPass },
+      ]) => {
+        if (finished || stopped || !renderer || !scene || !camera) return;
+        try {
+          const curW = Math.max(window.innerWidth || 0, 320);
+          const curH = Math.max(window.innerHeight || 0, 480);
+          const nextComposer = new EffectComposer(renderer);
+          const renderPass = new RenderPass(scene, camera);
+          bloomPass = new UnrealBloomPass(new THREE.Vector2(curW, curH), 0.58, 0.55, 0.72);
+          const outputPass = new OutputPass();
+          nextComposer.addPass(renderPass);
+          nextComposer.addPass(bloomPass);
+          nextComposer.addPass(outputPass);
+          composer = nextComposer;
+        } catch {
+          composer = null;
+          bloomPass = null;
+        }
+        try {
+          pmrem = new THREE.PMREMGenerator(renderer);
+          envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+          scene.environment = envRT.texture;
+          scene.environmentIntensity = 0.36;
+        } catch { }
+      }).catch(() => { });
     }
 
     // Night Launch Complex Lighting
@@ -1263,7 +1283,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
       color: new THREE.Color(0x1f3252),
       depthWrite: false,
     });
-    const atmoCloudCount = isMobile ? 18 : 42;
+    const atmoCloudCount = isMobile ? 12 : 42;
     for (let i = 0; i < atmoCloudCount; i++) {
       const sp = new THREE.Sprite(atmoCloudMatBase.clone());
       const ang = (i / atmoCloudCount) * Math.PI * 2 + Math.random() * 0.4;
@@ -1280,7 +1300,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
       atmoClouds.push(sp);
     }
 
-    const SMOKE_COUNT = isMobile ? 280 : 760;
+    const SMOKE_COUNT = isMobile ? 140 : 760;
     const smokeMatBase = new THREE.SpriteMaterial({
       map: cloudTex,
       transparent: true,
@@ -1500,15 +1520,96 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
     }
 
     /* =========================================================
-       LOAD ATTACHED ROCKET.GLB MODEL
+       LOAD ATTACHED ROCKET.GLB MODEL (WITH PROCEDURAL FALLBACK)
        ========================================================= */
     let exhausterMat = null;
+    let activeRocketModel = null;
+    let glbLoaded = false;
+
+    function buildFallbackRocket() {
+      const grp = new THREE.Group();
+      const coreMat = new THREE.MeshStandardMaterial({ color: 0xd96b27, roughness: 0.55, metalness: 0.18 });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35, metalness: 0.25 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.65 });
+      const nozzleMat = new THREE.MeshStandardMaterial({
+        color: 0x334155,
+        roughness: 0.35,
+        metalness: 0.85,
+        emissive: new THREE.Color(0xff6611),
+        emissiveIntensity: 0.08,
+      });
+      exhausterMat = nozzleMat;
+
+      // Orange Core Stage
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.5, 5.8, 24), coreMat);
+      core.position.y = 3.2;
+      grp.add(core);
+
+      // Interstage + Upper Stage + Capsule + Launch Escape Tower
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.48, 1.85, 24), whiteMat);
+      upper.position.y = 7.02;
+      grp.add(upper);
+
+      const capsule = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.95, 24), whiteMat);
+      capsule.position.y = 8.42;
+      grp.add(capsule);
+
+      const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.07, 0.95, 12), whiteMat);
+      tower.position.y = 9.32;
+      grp.add(tower);
+
+      // Twin Solid Rocket Boosters
+      for (const sx of [-0.76, 0.76]) {
+        const srb = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.25, 5.3, 20), whiteMat);
+        srb.position.set(sx, 2.85, 0);
+        grp.add(srb);
+
+        const srbBand = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.235, 0.42, 20), darkMat);
+        srbBand.position.set(sx, 4.9, 0);
+        grp.add(srbBand);
+
+        const srbCone = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.75, 20), whiteMat);
+        srbCone.position.set(sx, 5.88, 0);
+        grp.add(srbCone);
+
+        const srbNoz = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 0.42, 16), nozzleMat);
+        srbNoz.position.set(sx, 0.12, 0);
+        grp.add(srbNoz);
+      }
+
+      // Main RS-25 Engine Bell
+      const mainNoz = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 0.46, 20), nozzleMat);
+      mainNoz.position.set(0, 0.14, 0);
+      grp.add(mainNoz);
+
+      return grp;
+    }
+
+    function activateFallbackRocket() {
+      if (finished || modelReady || glbLoaded) return;
+      const fallback = buildFallbackRocket();
+      activeRocketModel = fallback;
+      rocketGroup.add(fallback);
+      modelReady = true;
+      loadedBytesPct = 100;
+      if (missionConfirmed) {
+        if (progressWrap) progressWrap.hidden = true;
+        if (metricsEl) metricsEl.hidden = false;
+        beginSequence();
+      }
+    }
+
+    // Ensure every mobile/device sees the 3D rocket launch even if 15.6 MB GLB stalls on slow 3G/4G
+    const glbFallbackTimer = setTimeout(activateFallbackRocket, isMobile ? 7500 : 12000);
+
     const loader = new GLTFLoader();
     loader.load(
       './assets/rocket.glb',
       (gltf) => {
         if (finished) return;
         clearTimeout(safetyTimer);
+        clearTimeout(glbFallbackTimer);
+        glbLoaded = true;
 
         const model = gltf.scene;
         model.updateMatrixWorld(true);
@@ -1542,7 +1643,15 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
           }
         });
 
-        rocketGroup.add(model);
+        // Swap out procedural fallback only if liftoff hasn't begun yet
+        if (activeRocketModel && phase !== 'sequence') {
+          rocketGroup.remove(activeRocketModel);
+          activeRocketModel = null;
+        }
+        if (!activeRocketModel) {
+          activeRocketModel = model;
+          rocketGroup.add(model);
+        }
         modelReady = true;
         loadedBytesPct = 100;
 
@@ -1558,7 +1667,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
         }
       },
       () => {
-        finishLaunch(true);
+        clearTimeout(glbFallbackTimer);
+        activateFallbackRocket();
       }
     );
 
@@ -1820,7 +1930,6 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
     function startMissionFromClick(enableVr = false) {
       if (finished) return;
       missionConfirmed = true;
-      try { localStorage.setItem('aira27_visited', '1'); } catch { }
       if (missionPrompt) missionPrompt.classList.remove('is-hold');
 
       if (enableVr) {
@@ -2571,19 +2680,200 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
           camera.updateProjectionMatrix();
         }
         if (composer) {
-          composer.render();
+          try {
+            composer.render();
+          } catch {
+            composer = null;
+            renderer.render(scene, camera);
+          }
         } else {
           renderer.render(scene, camera);
         }
       }
       } catch (err) {
         console.error('Launch frame error:', err);
-        finishLaunch(true);
+        finishLaunch(true, false);
       }
     }
 
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      finishLaunch(true, false);
+    });
+
     renderer.setAnimationLoop(animate);
-  } catch {
-    finishLaunch(true);
+  } catch (err) {
+    console.warn('WebGL launch unavailable, switching to 2D canvas rocket launch:', err);
+    run2DFallbackLaunch();
+  }
+
+  function run2DFallbackLaunch() {
+    const ctx2d = canvas.getContext('2d');
+    if (!ctx2d) {
+      finishLaunch(true, false);
+      return;
+    }
+    let w = 0, h = 0, dpr = 1;
+    function fit2d() {
+      w = Math.max(window.innerWidth || 0, canvas.clientWidth || 0, 320);
+      h = Math.max(window.innerHeight || 0, canvas.clientHeight || 0, 480);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    fit2d();
+    window.addEventListener('resize', fit2d);
+
+    const stars2d = Array.from({ length: 90 }, () => ({
+      x: Math.random(), y: Math.random() * 0.85, r: 0.6 + Math.random() * 1.4, a: 0.35 + Math.random() * 0.65
+    }));
+    const puffs = [];
+    let t2d = 0, prev2d = performance.now(), cue2d = -1, big2d = '';
+
+    // Show launch prompt right away in 2D mode
+    if (missionOrbitLoaderWrap) missionOrbitLoaderWrap.hidden = true;
+    if (missionPromptKicker) missionPromptKicker.hidden = false;
+    if (missionPromptTitle) {
+      missionPromptTitle.hidden = false;
+      missionPromptTitle.textContent = 'Ready to start the mission?';
+    }
+    if (missionPromptSub) missionPromptSub.hidden = true;
+    if (missionPromptActions) missionPromptActions.hidden = false;
+    if (missionVrBtn) missionVrBtn.hidden = true;
+    if (camLabelEl) camLabelEl.textContent = 'Pad A27 · Wide flood';
+
+    missionYesBtn?.addEventListener('click', () => {
+      if (finished || phase === 'sequence') return;
+      phase = 'sequence';
+      t2d = 0;
+      if (missionPrompt) missionPrompt.hidden = true;
+      if (launchBottomEl) launchBottomEl.hidden = false;
+      if (broadcastEl) {
+        broadcastEl.hidden = false;
+        broadcastEl.classList.remove('is-fading');
+      }
+      overlay.classList.add('is-broadcasting');
+      window.__missionAudio?.start?.({ silent: true, fromUserGesture: true });
+      startPadStationAudio();
+    }, { once: true });
+
+    const dur2d = reducedMotion ? 8 : 16;
+    const ign2d = reducedMotion ? 3 : 7;
+
+    function tick2d(now) {
+      if (finished || stopped) return;
+      const dt = Math.min(0.05, Math.max(0.001, (now - prev2d) / 1000));
+      prev2d = now;
+
+      const sky = ctx2d.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#03050b');
+      sky.addColorStop(0.7, '#081326');
+      sky.addColorStop(1, '#102542');
+      ctx2d.fillStyle = sky;
+      ctx2d.fillRect(0, 0, w, h);
+
+      for (const s of stars2d) {
+        ctx2d.fillStyle = `rgba(241,245,249,${s.a})`;
+        ctx2d.fillRect(s.x * w, s.y * h, s.r, s.r);
+      }
+
+      const groundY = h * 0.82;
+      ctx2d.fillStyle = '#070a12';
+      ctx2d.fillRect(0, groundY, w, h - groundY);
+
+      let lift = 0;
+      if (phase === 'sequence') {
+        t2d += dt;
+        if (t2d < ign2d) {
+          const rem = Math.max(1, Math.ceil(ign2d - t2d));
+          const lbl = `T-minus ${rem}`;
+          if (lbl !== big2d) {
+            big2d = lbl;
+            if (bigTimerEl) bigTimerEl.textContent = lbl;
+            playCountdownTick(rem, false);
+          }
+          const idx = Math.min(STATION_CUES.length - 1, Math.floor((t2d / ign2d) * STATION_CUES.length));
+          if (idx !== cue2d) {
+            cue2d = idx;
+            if (dialogueEl) dialogueEl.textContent = STATION_CUES[idx].text;
+          }
+        } else {
+          if (big2d !== 'LIFTOFF') {
+            big2d = 'LIFTOFF';
+            if (bigTimerEl) bigTimerEl.textContent = 'Liftoff · T+0';
+            if (dialogueEl) dialogueEl.textContent = 'We have liftoff! Vehicle has cleared Launch Pad A27.';
+            triggerThrusterAudio(dur2d - ign2d);
+          }
+          const p = Math.min(1, (t2d - ign2d) / (dur2d - ign2d));
+          lift = Math.pow(p, 2.2) * (h * 0.95);
+          for (let k = 0; k < 3; k++) {
+            puffs.push({
+              x: w * 0.5 + (Math.random() - 0.5) * 26,
+              y: groundY - lift + 6,
+              vx: (Math.random() - 0.5) * 90,
+              vy: 25 + Math.random() * 55,
+              r: 10 + Math.random() * 14,
+              life: 1,
+            });
+          }
+          if (p >= 1) {
+            finishLaunch(false, true);
+            return;
+          }
+        }
+      }
+
+      // Draw pad tower
+      const cx = w * 0.5;
+      const rH = Math.min(150, h * 0.24);
+      ctx2d.strokeStyle = '#334155';
+      ctx2d.lineWidth = 3;
+      ctx2d.strokeRect(cx - 42, groundY - rH * 1.05, 18, rH * 1.05);
+
+      // Update & draw smoke puffs
+      for (let i = puffs.length - 1; i >= 0; i--) {
+        const pf = puffs[i];
+        pf.x += pf.vx * dt;
+        pf.y = Math.min(groundY, pf.y + pf.vy * dt);
+        pf.r += 26 * dt;
+        pf.life -= dt * 0.9;
+        if (pf.life <= 0) { puffs.splice(i, 1); continue; }
+        ctx2d.fillStyle = `rgba(226,232,240,${pf.life * 0.35})`;
+        ctx2d.beginPath();
+        ctx2d.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2);
+        ctx2d.fill();
+      }
+
+      // Draw SLS rocket + exhaust
+      const ry = groundY - lift;
+      if (t2d >= ign2d && phase === 'sequence') {
+        const grad = ctx2d.createLinearGradient(cx, ry, cx, ry + 75);
+        grad.addColorStop(0, '#fffbeb');
+        grad.addColorStop(0.4, '#fb923c');
+        grad.addColorStop(1, 'rgba(239,68,68,0)');
+        ctx2d.fillStyle = grad;
+        ctx2d.beginPath();
+        ctx2d.moveTo(cx - 12, ry);
+        ctx2d.lineTo(cx + 12, ry);
+        ctx2d.lineTo(cx, ry + 72 + Math.random() * 18);
+        ctx2d.closePath();
+        ctx2d.fill();
+      }
+      ctx2d.fillStyle = '#d96b27';
+      ctx2d.fillRect(cx - 8, ry - rH * 0.65, 16, rH * 0.65);
+      ctx2d.fillStyle = '#f8fafc';
+      ctx2d.fillRect(cx - 15, ry - rH * 0.56, 6, rH * 0.56);
+      ctx2d.fillRect(cx + 9, ry - rH * 0.56, 6, rH * 0.56);
+      ctx2d.beginPath();
+      ctx2d.moveTo(cx - 8, ry - rH * 0.65);
+      ctx2d.lineTo(cx + 8, ry - rH * 0.65);
+      ctx2d.lineTo(cx, ry - rH);
+      ctx2d.closePath();
+      ctx2d.fill();
+
+      rafId = requestAnimationFrame(tick2d);
+    }
+    rafId = requestAnimationFrame(tick2d);
   }
 })();

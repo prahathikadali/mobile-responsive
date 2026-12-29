@@ -6,7 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <script>
     try {
-      if (localStorage.getItem('aira27_visited') === '1') {
+      localStorage.removeItem('aira27_visited');
+      var forceLaunch = new URLSearchParams(location.search).get('launch') === '1';
+      if (forceLaunch) sessionStorage.removeItem('aira27_launch_done');
+      if (!forceLaunch && sessionStorage.getItem('aira27_launch_done') === '1') {
         document.documentElement.classList.remove('prelaunch-active');
         document.documentElement.classList.add('skip-prelaunch');
       }
@@ -28,6 +31,7 @@
     rel="stylesheet" />
   <title>MISSION AIRA A27 · Aditya RoboVerse 2K27</title>
   <link rel="stylesheet" href="./experience.css?v=22" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script type="importmap">
     {
       "imports": {
@@ -36,6 +40,7 @@
       }
     }
   </script>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin />
 </head>
 
 <body>
@@ -846,11 +851,13 @@
   </div>
 
   <audio id="bgMusic" src="./assets/mission-theme.mp3" loop preload="auto" playsinline></audio>
-  <script type="module" src="./rocket-launch.js?v=8"></script>
+  <script type="module" src="./rocket-launch.js?v=9"></script>
   <script>
     (() => {
-      function dismissPrelaunch() {
-        try { localStorage.setItem('aira27_visited', '1'); } catch { }
+      function dismissPrelaunch(markDone) {
+        if (markDone) {
+          try { sessionStorage.setItem('aira27_launch_done', '1'); } catch { }
+        }
         document.documentElement.classList.remove('prelaunch-active');
         var overlay = document.getElementById('launchOverlay');
         if (overlay) overlay.hidden = true;
@@ -859,17 +866,17 @@
         }
       }
       if (document.documentElement.classList.contains('skip-prelaunch')) {
-        dismissPrelaunch();
+        dismissPrelaunch(false);
       }
       var skipBtn = document.getElementById('launchSkipBtn');
       if (skipBtn) {
         skipBtn.addEventListener('click', function () {
-          if (!window.__rocketLaunchMounted) dismissPrelaunch();
+          if (!window.__rocketLaunchMounted) dismissPrelaunch(true);
         });
       }
       setTimeout(function () {
-        if (!window.__rocketLaunchMounted) dismissPrelaunch();
-      }, 6000);
+        if (!window.__rocketLaunchMounted) dismissPrelaunch(false);
+      }, 18000);
     })();
   </script>
   <script src="./experience.js?v=23"></script>
