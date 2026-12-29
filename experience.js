@@ -148,7 +148,8 @@ const TEAM_MEMBERS = [
   { photo: './assets/tech%20team/veera.jpg.jpeg', heading: 'Tech Head', name: 'G Veerasai Naidu', role: 'Trainer in Artificial Intelligence & Robotics', group: '', tag: '' },
   { photo: './assets/tech%20team/N%20Likitha%20Jasmine.jpeg', heading: 'Tech Team', name: 'N Likhitha Jasmine', role: '', group: '', tag: '' },
   { photo: './assets/tech%20team/D%20Srikari.jpeg', heading: 'Tech Team', name: 'D Srikari', role: '', group: '', tag: '', pos: [0.17, -0.03] },
-  { photo: './assets/tech%20team/K%20Prahathi.jpeg', heading: 'Tech Team', name: 'K Prahathi', role: '', group: '', tag: '' }
+  { photo: './assets/tech%20team/K%20Prahathi.jpeg', heading: 'Tech Team', name: 'K Prahathi', role: '', group: '', tag: '' },
+  { photo: './assets/tech%20team/Y%20Dinakar%20Naidu.jpg', heading: 'Tech Team', name: 'Y Dinakar Naidu', role: '', group: '', tag: '' }
 ];
 
 /* =========================================================

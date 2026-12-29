@@ -1789,6 +1789,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
         { title: 'N LIKHITHA JASMINE', sub: 'TECH TEAM · ADITYA ROBOVERSE 2K27', tex: './assets/tech%20team/N%20Likitha%20Jasmine.jpeg', x: -5.0, y: -0.2 },
         { title: 'D SRIKARI', sub: 'TECH TEAM · ADITYA ROBOVERSE 2K27', tex: './assets/tech%20team/D%20Srikari.jpeg', x: 4.5, y: 0.3 },
         { title: 'K PRAHATHI', sub: 'TECH TEAM · ADITYA ROBOVERSE 2K27', tex: './assets/tech%20team/K%20Prahathi.jpeg', x: -5.0, y: 0.1 },
+        { title: 'Y DINAKAR NAIDU', sub: 'TECH TEAM · ADITYA ROBOVERSE 2K27', tex: './assets/tech%20team/Y%20Dinakar%20Naidu.jpg', x: 5.0, y: -0.1 },
       ];
 
       const makeCard = (item, isTeam, idx) => {
