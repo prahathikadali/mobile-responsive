@@ -303,14 +303,19 @@ const TEAM_MEMBERS = [
   let canRepositionObjects = false;
 
   function resize() {
-    W = Math.max(1, canvas.clientWidth || innerWidth);
-    H = Math.max(1, canvas.clientHeight || innerHeight);
+    const nextW = Math.max(1, canvas.clientWidth || innerWidth);
+    const nextH = Math.max(1, canvas.clientHeight || innerHeight);
+    if (touch !== null && W && Math.abs(nextW - W) < 4) return;
+    W = nextW;
+    H = nextH;
     mobile = W <= 768 || (matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches && W <= 960);
     isPortrait = W < H && W <= 1040;
-    D = Math.min(devicePixelRatio || 1, mobile ? 1.4 : 1.65, Math.sqrt((mobile ? 750000 : 4000000) / (W * H)));
+    D = Math.min(devicePixelRatio || 1, mobile ? 1.25 : 1.65, Math.sqrt((mobile ? 550000 : 4000000) / (W * H)));
     F = isPortrait ? Math.min(H * 0.84, W * 1.45) : (W <= 1040 ? H * 0.86 : H * 0.91);
-    canvas.width = Math.max(1, Math.round(W * D));
-    canvas.height = Math.max(1, Math.round(H * D));
+    const cw = Math.max(1, Math.round(W * D));
+    const ch = Math.max(1, Math.round(H * D));
+    if (canvas.width !== cw) canvas.width = cw;
+    if (canvas.height !== ch) canvas.height = ch;
     ctx.setTransform(D, 0, 0, D, 0, 0);
     if (canRepositionObjects) {
       for (const o of objects) {
@@ -567,13 +572,12 @@ const TEAM_MEMBERS = [
     touchMomentum = 0;
     touch = { x, y, startX: x, startY: y, axis: null, lastTime: performance.now(), vy: 0 };
     mouseX = x; mouseY = y;
-    activeTarget = 1;
+    activeTarget = 0.65;
     lastInput = performance.now();
   }
   function moveFinger(x, y) {
     if (touch === null || isModalOpen()) return;
     mouseX = x; mouseY = y;
-    activeTarget = 1;
     const now = performance.now();
     const dtMs = Math.max(4, now - touch.lastTime);
     lastInput = now;
@@ -581,20 +585,20 @@ const TEAM_MEMBERS = [
     if (!touch.axis && Math.max(Math.abs(dx), Math.abs(dy)) >= 6) {
       touch.axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
       if (touch.axis === 'y') {
-        const step = (touch.startY - y) * 2.4;
+        const step = (touch.startY - y) * 1.45;
         move(step);
         touch.vy = (step / dtMs) * 16.67;
       }
     } else if (touch.axis === 'y') {
-      const step = (touch.y - y) * 2.4;
+      const step = (touch.y - y) * 1.45;
       move(step);
-      touch.vy = touch.vy * 0.4 + (step / dtMs) * 16.67 * 0.6;
+      touch.vy = touch.vy * 0.55 + (step / dtMs) * 16.67 * 0.45;
     }
     touch.x = x; touch.y = y; touch.lastTime = now;
   }
   function touchFinish() {
-    if (touch && touch.axis === 'y' && Math.abs(touch.vy) > 0.6) {
-      touchMomentum = clamp(touch.vy, -44, 44);
+    if (touch && touch.axis === 'y' && Math.abs(touch.vy) > 0.45) {
+      touchMomentum = clamp(touch.vy, -26, 26);
     }
     touch = null; activeTarget = 0; lastInput = performance.now();
   }
@@ -955,7 +959,7 @@ const TEAM_MEMBERS = [
       return;
     }
     const map = planetMaps[o.color], air = atmosphereMap;
-    const n = r < 18 ? 48 : r < 55 ? (mobile ? 88 : 96) : r < 110 ? (mobile ? 128 : 144) : r < 220 ? (mobile ? 168 : 256) : (mobile ? 192 : 360);
+    const n = r < 18 ? 48 : r < 55 ? (mobile ? 72 : 96) : r < 110 ? (mobile ? 104 : 144) : r < 220 ? (mobile ? 128 : 256) : (mobile ? 144 : 360);
     const geom = sphereData(n);
     let b = planetBuffers.get(o);
     if (!b || b.n !== n) {
@@ -978,7 +982,7 @@ const TEAM_MEMBERS = [
       b.airRow = rows;
     }
 
-    const spinFps = n >= 300 ? 45 : 60;
+    const spinFps = mobile ? 30 : (n >= 300 ? 45 : 60);
     if (time - b.last > 1 / spinFps) {
       b.last = time;
       const d = b.im.data;
@@ -1215,10 +1219,11 @@ const TEAM_MEMBERS = [
   function render(dt) {
     const gyroYaw = typeof window.__vrHeadX === 'number' ? window.__vrHeadX : 0;
     const gyroPitch = typeof window.__vrHeadY === 'number' ? window.__vrHeadY : 0;
-    camX = 38 * Math.sin(travel * 0.0044 / STORY_TRAVEL_SCALE) + 18 * Math.sin(travel * 0.0018 / STORY_TRAVEL_SCALE) + mx * 7;
-    camY = 19 * Math.sin(travel * 0.006 / STORY_TRAVEL_SCALE) - my * 5;
-    yaw = 0.07 * Math.cos(travel * 0.0044 / STORY_TRAVEL_SCALE) + (mx + gyroYaw * 2.5) * 0.036 - 0.07;
-    pitch = 0.045 * Math.sin(travel * 0.006 / STORY_TRAVEL_SCALE) + (my + gyroPitch * 2.5) * 0.035;
+    const sway = isPortrait ? 0.25 : 1;
+    camX = (38 * Math.sin(travel * 0.0044 / STORY_TRAVEL_SCALE) + 18 * Math.sin(travel * 0.0018 / STORY_TRAVEL_SCALE)) * sway + mx * 7;
+    camY = (19 * Math.sin(travel * 0.006 / STORY_TRAVEL_SCALE)) * sway - my * 5;
+    yaw = (0.07 * Math.cos(travel * 0.0044 / STORY_TRAVEL_SCALE) - 0.07) * sway + (mx + gyroYaw * 2.5) * 0.036;
+    pitch = (0.045 * Math.sin(travel * 0.006 / STORY_TRAVEL_SCALE)) * sway + (my + gyroPitch * 2.5) * 0.035;
 
     syncWorld(travel);
     ctx.setTransform(D, 0, 0, D, 0, 0);
@@ -1643,17 +1648,37 @@ const TEAM_MEMBERS = [
     lastDraw = now;
     const dt = Math.min(0.10, (now - last) / 1000);
     last = now;
-    if (touch === null && Math.abs(touchMomentum) > 0.12) {
+    if (touch === null && Math.abs(touchMomentum) > 0.1) {
       move(touchMomentum * (dt * 60));
-      touchMomentum *= Math.exp(-dt * 5.2);
+      touchMomentum *= Math.exp(-dt * 4.5);
     } else if (touch === null) {
       touchMomentum = 0;
+      if (mobile && !rewindState.active && !isModalOpen() && typeof storyCycle === 'number' && storyTimeline.length) {
+        const local = wrap(storyTarget, storyCycle);
+        const slot = getSlotForPos(storyTarget);
+        const entry = storyTimeline[slot];
+        const cycleBase = Math.floor(storyTarget / storyCycle) * storyCycle;
+        const u = clamp((local - entry.start) / entry.span, 0, 1);
+        let restPos = null;
+        if (u < 0.12 || (u > 0.66 && u <= 0.78)) {
+          restPos = cycleBase + entry.start + Math.round(entry.span * REST_U);
+        } else if (u > 0.78 && slot < chapters.length - 1) {
+          const nextEntry = storyTimeline[slot + 1];
+          restPos = cycleBase + nextEntry.start + Math.round(nextEntry.span * REST_U);
+        }
+        if (restPos !== null) {
+          const diff = restPos - storyTarget;
+          const settle = diff * Math.min(1, dt * 4.2);
+          storyTarget = Math.max(openingStoryPhase, storyTarget + settle);
+          target = Math.max(openingStoryPhase, target + settle);
+        }
+      }
     }
     if (mobile && !reduced) {
-      tx = Math.sin(time * 0.35) * 0.18;
-      ty = Math.cos(time * 0.27) * 0.14;
+      tx = Math.sin(time * 0.35) * 0.16;
+      ty = Math.cos(time * 0.27) * 0.12;
     }
-    const sm = 1 - Math.exp(-dt * 10);
+    const sm = 1 - Math.exp(-dt * (mobile ? 8.2 : 10));
     mx += (tx - mx) * sm;
     my += (ty - my) * sm;
     active += (activeTarget - active) * sm;
