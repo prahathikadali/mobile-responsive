@@ -543,21 +543,37 @@ const TEAM_MEMBERS = [
     move(e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H : 1) * 0.48);
   }, { passive: false });
 
-  function beginFinger(x, y) { touch = { x, y, startX: x, startY: y, axis: null }; pointer(x, y); active = 1; lastInput = performance.now(); }
+  let touchMomentum = 0;
+  function beginFinger(x, y) {
+    touchMomentum = 0;
+    touch = { x, y, startX: x, startY: y, axis: null, lastTime: performance.now(), vy: 0 };
+    pointer(x, y);
+    active = 1;
+    lastInput = performance.now();
+  }
   function moveFinger(x, y) {
     if (touch === null || isModalOpen()) return;
     pointer(x, y);
-    lastInput = performance.now();
+    const now = performance.now();
+    const dtMs = Math.max(4, now - touch.lastTime);
+    lastInput = now;
     const dx = x - touch.startX, dy = y - touch.startY;
     if (!touch.axis && Math.max(Math.abs(dx), Math.abs(dy)) >= 7) {
       touch.axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
       if (touch.axis === 'y') move(-dy * 2.25);
     } else if (touch.axis === 'y') {
-      move((touch.y - y) * 2.25);
+      const step = (touch.y - y) * 2.25;
+      move(step);
+      touch.vy = touch.vy * 0.45 + (step / dtMs) * 16.67 * 0.55;
     }
-    touch.x = x; touch.y = y;
+    touch.x = x; touch.y = y; touch.lastTime = now;
   }
-  function touchFinish() { touch = null; activeTarget = 0; tx = ty = 0; lastInput = performance.now(); }
+  function touchFinish() {
+    if (touch && touch.axis === 'y' && Math.abs(touch.vy) > 0.8) {
+      touchMomentum = clamp(touch.vy, -42, 42);
+    }
+    touch = null; activeTarget = 0; tx = ty = 0; lastInput = performance.now();
+  }
 
   if (window.PointerEvent) {
     let finger = null;
@@ -722,7 +738,8 @@ const TEAM_MEMBERS = [
 
   function sphereData(n) {
     if (sphereGeometry.has(n)) return sphereGeometry.get(n);
-    const c = Math.cos(0.20), s = Math.sin(0.20), a = [];
+    const c = Math.cos(0.20), s = Math.sin(0.20);
+    const pixList = [], uList = [], vList = [], lList = [], rList = [], aList = [];
     for (let y = 0; y < n; y++) {
       for (let x = 0; x < n; x++) {
         const X = (x + 0.5 - n / 2) / (n * 0.47);
@@ -731,15 +748,30 @@ const TEAM_MEMBERS = [
         if (r2 > 1) continue;
         const Z = Math.sqrt(1 - r2);
         const u = Math.atan2(X * c + Y * s, Z) / TAU + 0.5;
-        const v = Math.asin(clamp(Y * c - X * s, -1, 1)) / Math.PI + 0.5;
+        const v = clamp(Math.asin(clamp(Y * c - X * s, -1, 1)) / Math.PI + 0.5, 0, 0.99999);
         const sun = Math.max(0, -X * 0.52 - Y * 0.33 + Z * 0.787);
         const light = 0.16 + 0.94 * Math.pow(sun, 0.68);
         const rim = Math.pow(1 - Z, 3.5) * (0.22 + 0.78 * Math.max(0, -X * 0.65 - Y * 0.30 + Z * 0.55));
-        a.push({ i: (y * n + x) * 4, u, v, light, rim, alpha: clamp((1 - Math.sqrt(r2)) * n * 0.47, 0, 1) });
+        const alpha = clamp((1 - Math.sqrt(r2)) * n * 0.47, 0, 1);
+        pixList.push((y * n + x) * 4);
+        uList.push(u);
+        vList.push(v);
+        lList.push(light);
+        rList.push(rim);
+        aList.push(Math.round(alpha * 255));
       }
     }
-    sphereGeometry.set(n, a);
-    return a;
+    const packed = {
+      count: pixList.length,
+      pixIdx: new Uint32Array(pixList),
+      uBase: new Float32Array(uList),
+      vBase: new Float32Array(vList),
+      light: new Float32Array(lList),
+      rim: new Float32Array(rList),
+      alphaByte: new Uint8Array(aList),
+    };
+    sphereGeometry.set(n, packed);
+    return packed;
   }
 
   function drawTeamPhotoZ(eyeCenterX = W * 0.5, eyeCamShift = 0) {
@@ -899,37 +931,69 @@ const TEAM_MEMBERS = [
       return;
     }
     const map = planetMaps[o.color], air = atmosphereMap;
-    const n = r < 18 ? 48 : r < 55 ? (mobile ? 84 : 96) : r < 110 ? (mobile ? 120 : 144) : r < 220 ? (mobile ? 156 : 256) : (mobile ? 168 : 360);
+    const n = r < 18 ? 48 : r < 55 ? (mobile ? 88 : 96) : r < 110 ? (mobile ? 128 : 144) : r < 220 ? (mobile ? 168 : 256) : (mobile ? 192 : 360);
+    const geom = sphereData(n);
     let b = planetBuffers.get(o);
     if (!b || b.n !== n) {
       const c = document.createElement('canvas');
       c.width = c.height = n;
       const x = c.getContext('2d');
-      b = { n, c, x, im: x.createImageData(n, n), last: -999 };
+      b = { n, c, x, im: x.createImageData(n, n), last: -999, mw: -1, mh: -1, aw: -1, ah: -1, mapRow: null, airRow: null };
       planetBuffers.set(o, b);
     }
+    if (b.mw !== map.w || b.mh !== map.h) {
+      b.mw = map.w; b.mh = map.h;
+      const rows = new Uint32Array(geom.count);
+      for (let i = 0; i < geom.count; i++) rows[i] = Math.floor(geom.vBase[i] * map.h) * map.w;
+      b.mapRow = rows;
+    }
+    if (b.aw !== air.w || b.ah !== air.h) {
+      b.aw = air.w; b.ah = air.h;
+      const rows = new Uint32Array(geom.count);
+      for (let i = 0; i < geom.count; i++) rows[i] = Math.floor(geom.vBase[i] * air.h) * air.w;
+      b.airRow = rows;
+    }
 
-    const spinFps = n >= 300 ? (mobile ? 10 : 16) : (mobile ? 11 : 22);
+    const spinFps = n >= 300 ? 45 : 60;
     if (time - b.last > 1 / spinFps) {
       b.last = time;
       const d = b.im.data;
-      const spin = o.phase / TAU + time * o.spin / TAU;
-      const cloudSpin = o.phase / TAU + time * o.spin * 1.65 / TAU + 0.17;
+      const spinFrac = wrap(o.phase / TAU + time * o.spin / TAU, 1);
+      const cloudFrac = wrap(o.phase / TAU + time * o.spin * 1.65 / TAU + 0.17, 1);
       const glow = planetColors[o.color].air;
       const cloudColor = o.color === 0 ? [245, 249, 255] : glow;
       const cloudAmt = [0.38, 0.14, 0.18, 0.24, 0.10, 0.16][o.color];
       const rimAmt = [0.34, 0.28, 0.30, 0.24, 0.26, 0.30][o.color];
-      for (const q of sphereData(n)) {
-        const u = wrap(q.u + spin, 1);
-        const v = clamp(q.v, 0, 0.99999);
-        const k = (Math.floor(v * map.h) * map.w + Math.floor(u * map.w)) * 4;
-        const ca = (Math.floor(v * air.h) * air.w + Math.floor(wrap(q.u + cloudSpin, 1) * air.w)) * 4;
-        const cloud = (air.data[ca] / 255) * cloudAmt;
-        for (let j = 0; j < 3; j++) {
-          const surface = map.data[k + j];
-          d[q.i + j] = clamp((surface * (1 - cloud) + cloudColor[j] * cloud) * q.light + glow[j] * q.rim * rimAmt, 0, 255);
-        }
-        d[q.i + 3] = Math.round(q.alpha * 255);
+      const gR = glow[0] * rimAmt, gG = glow[1] * rimAmt, gB = glow[2] * rimAmt;
+      const cR = cloudColor[0], cG = cloudColor[1], cB = cloudColor[2];
+      const mapData = map.data, airData = air.data;
+      const mw = map.w, aw = air.w;
+      const { count, pixIdx, uBase, light, rim, alphaByte } = geom;
+      const mapRow = b.mapRow, airRow = b.airRow;
+
+      for (let i = 0; i < count; i++) {
+        let u = uBase[i] + spinFrac;
+        if (u >= 1) u -= 1;
+        if (u >= 1) u -= 1;
+        let cu = uBase[i] + cloudFrac;
+        if (cu >= 1) cu -= 1;
+        if (cu >= 1) cu -= 1;
+
+        const k = (mapRow[i] + ((u * mw) | 0)) << 2;
+        const ca = (airRow[i] + ((cu * aw) | 0)) << 2;
+        const cloud = (airData[ca] * (1 / 255)) * cloudAmt;
+        const invCloud = 1 - cloud;
+        const lt = light[i];
+        const rm = rim[i];
+        const pi = pixIdx[i];
+
+        const vr = (mapData[k] * invCloud + cR * cloud) * lt + gR * rm;
+        const vg = (mapData[k + 1] * invCloud + cG * cloud) * lt + gG * rm;
+        const vb = (mapData[k + 2] * invCloud + cB * cloud) * lt + gB * rm;
+        d[pi] = vr > 255 ? 255 : vr;
+        d[pi + 1] = vg > 255 ? 255 : vg;
+        d[pi + 2] = vb > 255 ? 255 : vb;
+        d[pi + 3] = alphaByte[i];
       }
       b.x.putImageData(b.im, 0, 0);
     }
@@ -952,6 +1016,8 @@ const TEAM_MEMBERS = [
     }
 
     ctx.globalAlpha = alpha;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(b.c, p[0] - r / 0.94, p[1] - r / 0.94, (r * 2) / 0.94, (r * 2) / 0.94);
     ctx.globalAlpha = 1;
   }
@@ -1553,6 +1619,12 @@ const TEAM_MEMBERS = [
     lastDraw = now;
     const dt = Math.min(0.10, (now - last) / 1000);
     last = now;
+    if (touch === null && Math.abs(touchMomentum) > 0.15) {
+      move(touchMomentum * (dt * 60));
+      touchMomentum *= Math.exp(-dt * 6.5);
+    } else if (touch === null) {
+      touchMomentum = 0;
+    }
     const sm = 1 - Math.exp(-dt * 10);
     mx += (tx - mx) * sm;
     my += (ty - my) * sm;
