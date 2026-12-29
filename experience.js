@@ -131,6 +131,7 @@ const CONTACT_DIRECTORY = [
     group: 'Technical Support Team',
     entries: [
       { name: 'N. Likhitha Jasmine', phone: '9014966855' },
+      { name: 'K. Prahathi', phone: '9493365577' },
     ],
   },
   {
@@ -146,9 +147,9 @@ const CONTACT_DIRECTORY = [
 const TEAM_MEMBERS = [
   { photo: './assets/tech%20team/veera.jpg.jpeg', heading: 'Tech Head', name: 'G Veerasai Naidu', role: 'Trainer in Artificial Intelligence & Robotics', group: '', tag: '' },
   { photo: './assets/tech%20team/N%20Likitha%20Jasmine.jpeg', heading: 'Tech Team', name: 'N Likhitha Jasmine', role: '', group: '', tag: '' },
-  { photo: './assets/tech%20team/D%20Srikari.jpeg', heading: 'Tech Team', name: 'D Srikari', role: '', group: '', tag: '', pos: [0.17, -0.03] },
+  { photo: './assets/tech%20team/D%20Srikari.jpeg', heading: 'Tech Team', name: 'D Srikari', role: '', group: '', tag: '' },
   { photo: './assets/tech%20team/K%20Prahathi.jpeg', heading: 'Tech Team', name: 'K Prahathi', role: '', group: '', tag: '' },
-  { photo: './assets/tech%20team/Y%20Dinakar%20Naidu.jpg', heading: 'Tech Team', name: 'Y Dinakar Naidu', role: '', group: '', tag: '', pos: [0.15, 0.0] }
+  { photo: './assets/tech%20team/Y%20Dinakar%20Naidu.jpg', heading: 'Tech Team', name: 'Y Dinakar Naidu', role: '', group: '', tag: '' }
 ];
 
 /* =========================================================
@@ -317,8 +318,21 @@ const TEAM_MEMBERS = [
     if (canvas.width !== cw) canvas.width = cw;
     if (canvas.height !== ch) canvas.height = ch;
     ctx.setTransform(D, 0, 0, D, 0, 0);
-    if (canRepositionObjects && storyTimeline.length) {
-      syncWorld(travel);
+    if (canRepositionObjects) {
+      if (mobile) {
+        if (storyTimeline.length) syncWorld(travel);
+      } else {
+        for (const o of objects) {
+          if (o.isMobileOrbital) continue;
+          const defaultPos = planetPositionBySection[wrap(o.id, planetPositionBySection.length)];
+          const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[o.id]?.pos) ? TEAM_MEMBERS[o.id].pos : defaultPos;
+          const laneX = isPortrait ? 0 : rawX;
+          const laneY = isPortrait ? (techTeamMode ? 0 : 0.06) : rawY;
+          o.worldX = laneX * W * planetHorizon / F;
+          o.worldY = laneY * H * planetHorizon / F;
+          o.r = isPortrait ? (techTeamMode ? 240 : 215) : (techTeamMode ? 310 : 150);
+        }
+      }
     }
 
     bgGradient = ctx.createLinearGradient(0, 0, W, H);
@@ -414,13 +428,42 @@ const TEAM_MEMBERS = [
     return entry;
   });
 
-  function makePlanet(id) {
+  const mobileOrbitalCells = new Map();
+
+  function makeLaptopPlanet(id, cycle) {
+    const slot = wrap(id, chapters.length);
+    const section = storyTimeline[slot];
+    const sectionCenterTravel = cycle * storyCycle + section.start + section.holdSpan / 2;
+    const worldZ = sectionCenterTravel + planetHorizon - section.holdSpan / 2;
+    const defaultPos = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
+    const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[slot]?.pos) ? TEAM_MEMBERS[slot].pos : defaultPos;
+    const laneX = isPortrait ? 0 : rawX;
+    const laneY = isPortrait ? (techTeamMode ? 0 : 0.06) : rawY;
+    const cIdx = wrap(slot, planetColorBySection.length);
+    return seeded(slot + 1, 0x89af3, () => {
+      return {
+        id: slot,
+        worldX: laneX * W * planetHorizon / F,
+        worldY: laneY * H * planetHorizon / F,
+        worldZ,
+        r: isPortrait ? (techTeamMode ? 240 : 215) : (techTeamMode ? 310 : 150),
+        color: planetColorBySection[cIdx],
+        spin: (slot % 2 === 0 ? 1 : -1) * (0.14 + rnd() * 0.08),
+        phase: rnd() * TAU,
+        ringed: slot === 2 || slot === 4,
+        ringTilt: slot === 2 ? -0.32 : 0.28
+      };
+    });
+  }
+
+  function makeMobilePlanet(id) {
     const slot = wrap(id, chapters.length);
     const cIdx = wrap(slot, planetColorBySection.length);
     return seeded(slot + 1, 0x89af3, () => {
       const ph = rnd() * TAU;
       return {
         id: slot,
+        isMobileOrbital: true,
         color: planetColorBySection[cIdx],
         spin: (slot % 2 === 0 ? 1 : -1) * (0.14 + rnd() * 0.08),
         phase: ph,
@@ -430,7 +473,7 @@ const TEAM_MEMBERS = [
         ringTilt: slot === 2 ? -0.32 : 0.28,
         screenX: W * 0.5,
         screenY: H * 0.5,
-        r: 100,
+        r: 72,
         opacity: 0,
       };
     });
@@ -450,21 +493,39 @@ const TEAM_MEMBERS = [
         gas.push(...c.gas);
       }
     }
-    if (!storyTimeline.length || !storyCycle) return;
-    if (objects.length !== chapters.length) {
-      for (let i = 0; i < chapters.length; i++) {
-        if (!planetCells.has(i)) planetCells.set(i, makePlanet(i));
+
+    if (!mobile) {
+      const p = currentPlanetSection;
+      const cycle = currentPlanetCycle;
+      if (p !== lastPlanetCell || cycle !== lastPlanetCycle || (objects[0] && objects[0].isMobileOrbital)) {
+        lastPlanetCell = p;
+        lastPlanetCycle = cycle;
+        planetCells.clear();
+        planetCells.set(p, makeLaptopPlanet(p, cycle));
+        objects = Array.from(planetCells.values());
       }
-      objects = Array.from({ length: chapters.length }, (_, i) => planetCells.get(i));
+      for (const o of objects) {
+        const dz = o.worldZ - travelPos;
+        o.opacity = smooth(planetHorizon, planetHorizon - planetFadeDistance, dz);
+      }
+      return;
+    }
+
+    if (!storyTimeline.length || !storyCycle) return;
+    if (mobileOrbitalCells.size !== chapters.length || !objects.length || !objects[0]?.isMobileOrbital) {
+      for (let i = 0; i < chapters.length; i++) {
+        if (!mobileOrbitalCells.has(i)) mobileOrbitalCells.set(i, makeMobilePlanet(i));
+      }
+      objects = Array.from({ length: chapters.length }, (_, i) => mobileOrbitalCells.get(i));
     }
 
     const localTravel = wrap(travelPos, storyCycle);
     const targetR = isPortrait
       ? clamp(Math.min(W * 0.175, H * 0.086), 48, 78)
-      : clamp(Math.min(W * 0.115, H * 0.195), 76, 166);
+      : clamp(Math.min(W * 0.145, H * 0.21), 54, 110);
 
     for (let slot = 0; slot < storyTimeline.length; slot++) {
-      const o = planetCells.get(slot);
+      const o = mobileOrbitalCells.get(slot);
       if (!o) continue;
       const entry = storyTimeline[slot];
       const restCenter = entry.start + entry.span * REST_U;
@@ -477,7 +538,7 @@ const TEAM_MEMBERS = [
       let opacity = smooth(-1.05, -0.40, t) * (1 - smooth(0.40, 1.05, t));
 
       const defaultPos = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
-      const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[slot]?.pos) ? TEAM_MEMBERS[slot].pos : defaultPos;
+      const [rawX, rawY] = defaultPos;
       const side = rawX >= 0 ? 1 : -1;
 
       let baseX, baseY, arcX, arcY;
@@ -489,14 +550,14 @@ const TEAM_MEMBERS = [
         arcX = side * Math.sin(clampedT * Math.PI * 0.5) * Math.min(W * 0.22, 86);
         arcY = -(1 - Math.cos(clampedT * Math.PI * 0.5)) * Math.min(H * 0.04, 26);
       } else {
-        baseX = W * 0.5 + rawX * 1.18 * W;
-        baseY = H * (0.50 + rawY * 1.15);
-        arcX = side * (t * t) * Math.min(W * 0.075, 92);
-        arcY = -t * Math.min(H * 0.22, 180);
+        baseX = W * 0.5 + rawX * 1.12 * W;
+        baseY = H * (0.50 + rawY * 1.05);
+        arcX = side * (t * t) * Math.min(W * 0.07, 72);
+        arcY = -t * Math.min(H * 0.18, 120);
       }
 
-      const idleX = reduced ? 0 : Math.sin(time * 0.42 + slot * 1.7) * (isPortrait ? 5 : 9) - mx * (isPortrait ? 6 : 16);
-      const idleY = reduced ? 0 : Math.cos(time * 0.34 + slot * 1.3) * (isPortrait ? 4 : 7) - my * (isPortrait ? 4 : 11);
+      const idleX = reduced ? 0 : Math.sin(time * 0.42 + slot * 1.7) * 5 - mx * 6;
+      const idleY = reduced ? 0 : Math.cos(time * 0.34 + slot * 1.3) * 4 - my * 4;
 
       o.screenX = baseX + arcX + idleX;
       o.screenY = baseY + arcY + idleY;
@@ -817,15 +878,13 @@ const TEAM_MEMBERS = [
     if (alpha <= 0.01) return;
     const slot = wrap(teamZAnim.slot || 0, TEAM_MEMBERS.length);
     const portrait = teamPortraits[slot];
-    const defaultPos = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
-    const [rawX, rawY] = TEAM_MEMBERS[slot]?.pos ? TEAM_MEMBERS[slot].pos : defaultPos;
-    const cx = (isPortrait ? eyeCenterX : (eyeCenterX + rawX * 1.536 * W)) - eyeCamShift * 14;
-    const cy = isPortrait ? (H * 0.35) : (H * (0.5 + rawY * 1.536));
+    const cx = eyeCenterX - eyeCamShift * 14;
+    const cy = isPortrait ? (H * 0.34) : (H * 0.36);
     const [ar, ag, ab] = planetColors[wrap(planetColorBySection[wrap(slot, planetColorBySection.length)], planetColors.length)].air;
 
     const iw = (portrait?.ready && portrait.img) ? (portrait.img.naturalWidth || portrait.img.width || 3) : 3;
     const ih = (portrait?.ready && portrait.img) ? (portrait.img.naturalHeight || portrait.img.height || 4) : 4;
-    const baseH = isPortrait ? Math.min(H * 0.21, W * 0.46) : Math.min(H * 0.44, 380);
+    const baseH = isPortrait ? Math.min(H * 0.22, W * 0.48) : Math.min(H * 0.38, 340);
     const zScale = clamp(teamZAnim.scale || 1, 0.28, 6.5);
     const dh = baseH * zScale;
     const dw = dh * (iw / Math.max(1, ih));
@@ -969,9 +1028,9 @@ const TEAM_MEMBERS = [
       return;
     }
     const map = planetMaps[o.color], air = atmosphereMap;
-    const n = mobile
+    const n = o.isMobileOrbital
       ? (r < 16 ? 48 : 128)
-      : (r < 18 ? 48 : r < 60 ? 128 : 240);
+      : (r < 18 ? 48 : r < 55 ? 96 : r < 110 ? 144 : r < 220 ? 256 : 360);
     const geom = sphereData(n);
     let b = planetBuffers.get(o);
     if (!b || b.n !== n) {
@@ -994,19 +1053,25 @@ const TEAM_MEMBERS = [
       b.airRow = rows;
     }
 
-    const spinFps = mobile ? 36 : 60;
+    const spinFps = o.isMobileOrbital ? 36 : (n >= 300 ? 45 : 60);
     if (time - b.last > 1 / spinFps) {
       b.last = time;
-      const prevT = b.lastTime >= 0 ? b.lastTime : time;
-      const stepDt = clamp(time - prevT, 0, 0.1);
-      b.lastTime = time;
-      const torque = reduced ? 0 : clamp(velocity * 0.00022, -0.45, 0.45);
-      o.spinAngle = (o.spinAngle ?? o.phase) + stepDt * ((reduced ? 0 : o.spin) + torque);
-      o.cloudAngle = (o.cloudAngle ?? (o.phase + 0.17 * TAU)) + stepDt * ((reduced ? 0 : o.spin * 1.65) + torque * 1.25);
+      let spinFrac, cloudFrac;
+      if (o.isMobileOrbital) {
+        const prevT = b.lastTime >= 0 ? b.lastTime : time;
+        const stepDt = clamp(time - prevT, 0, 0.1);
+        b.lastTime = time;
+        const torque = reduced ? 0 : clamp(velocity * 0.00022, -0.45, 0.45);
+        o.spinAngle = (o.spinAngle ?? o.phase) + stepDt * ((reduced ? 0 : o.spin) + torque);
+        o.cloudAngle = (o.cloudAngle ?? (o.phase + 0.17 * TAU)) + stepDt * ((reduced ? 0 : o.spin * 1.65) + torque * 1.25);
+        spinFrac = wrap(o.spinAngle / TAU, 1);
+        cloudFrac = wrap(o.cloudAngle / TAU, 1);
+      } else {
+        spinFrac = wrap(o.phase / TAU + time * o.spin / TAU, 1);
+        cloudFrac = wrap(o.phase / TAU + time * o.spin * 1.65 / TAU + 0.17, 1);
+      }
 
       const d = b.im.data;
-      const spinFrac = wrap(o.spinAngle / TAU, 1);
-      const cloudFrac = wrap(o.cloudAngle / TAU, 1);
       const glow = planetColors[o.color].air;
       const cloudColor = o.color === 0 ? [245, 249, 255] : glow;
       const cloudAmt = [0.38, 0.14, 0.18, 0.24, 0.10, 0.16][o.color];
@@ -1047,6 +1112,25 @@ const TEAM_MEMBERS = [
 
     const alpha = clamp(o.opacity ?? 1, 0, 1);
     const [ar, ag, ab] = planetColors[o.color].air;
+
+    if (!o.isMobileOrbital) {
+      if (o.ringed && r > 14) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(p[0], p[1]);
+        ctx.rotate(o.ringTilt);
+        ctx.strokeStyle = `rgba(${ar}, ${ag}, ${ab}, 0.34)`;
+        ctx.lineWidth = Math.max(1.0, r * 0.03);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 1.55, r * 0.36, 0, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(b.c, p[0] - r / 0.94, p[1] - r / 0.94, (r * 2) / 0.94, (r * 2) / 0.94);
+      ctx.globalAlpha = 1;
+      return;
+    }
 
     if (r > 18) {
       const corona = ctx.createRadialGradient(p[0], p[1], r * 0.85, p[0], p[1], r * 1.38);
@@ -1164,15 +1248,27 @@ const TEAM_MEMBERS = [
     const draw = [];
     for (const o of planetBuffers.keys()) if (!objects.includes(o)) planetBuffers.delete(o);
     if (!techTeamMode) {
-      const virtualZ = 1400;
-      const eyeParallax = eyeCamShift * (isPortrait ? 0.35 : 0.65);
-      const centerShift = eyeCenterX - W * 0.5;
-      for (const o of objects) {
-        if (o.opacity <= 0.015 || o.r < 0.35) continue;
-        const cx = o.screenX + centerShift - eyeParallax;
-        const cy = o.screenY;
-        const p = [cx, cy, o.r / 150, virtualZ, virtualZ];
-        if (visible(p, o.r * 1.85, viewX, viewX + viewW)) draw.push([o, p, o.r]);
+      if (!mobile) {
+        for (const o of objects) {
+          if (o.isMobileOrbital) continue;
+          const p = project(o.worldX, o.worldY, o.worldZ, planetHorizon, eyeCamShift, eyeCenterX);
+          if (!p) continue;
+          const rMax = H * 0.33;
+          const r = Math.min(rMax, o.r * p[2]);
+          if (o.opacity <= 0.01) continue;
+          if (r >= 0.35 && visible(p, r * 1.2, viewX, viewX + viewW)) draw.push([o, p, r]);
+        }
+      } else {
+        const virtualZ = 1400;
+        const eyeParallax = eyeCamShift * (isPortrait ? 0.35 : 0.65);
+        const centerShift = eyeCenterX - W * 0.5;
+        for (const o of objects) {
+          if (!o.isMobileOrbital || o.opacity <= 0.015 || o.r < 0.35) continue;
+          const cx = o.screenX + centerShift - eyeParallax;
+          const cy = o.screenY;
+          const p = [cx, cy, o.r / 150, virtualZ, virtualZ];
+          if (visible(p, o.r * 1.85, viewX, viewX + viewW)) draw.push([o, p, o.r]);
+        }
       }
     }
     draw.sort((a, b) => b[1][3] - a[1][3]);
@@ -1375,7 +1471,7 @@ const TEAM_MEMBERS = [
         short: `${String(idx + 1).padStart(2, '0')} · ${m.name || m.heading || 'Tech Team'}`,
         title: [String(mainTitle).trim().toUpperCase()],
         telemetry: [m.role || '', m.tag || ''],
-        side: idx % 2 === 0 ? 'left' : 'right',
+        side: 'center',
         span: 460,
         actions: [{ label: '← Back to Mission', primary: true, action: 'exitTeam' }],
       };

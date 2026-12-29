@@ -1256,6 +1256,12 @@ html.tech-team-active .hero #storyTitle {
   font-size: clamp(24px, 4.3vw, 64px);
 }
 
+html.tech-team-active .hero[data-side="center"] {
+  top: 60%;
+  width: min(820px, 84vw);
+  transform: translate3d(-50%, 0, 0px);
+}
+
 .story-pill {
   pointer-events: none;
   display: inline-flex;
