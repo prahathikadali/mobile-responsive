@@ -4123,7 +4123,7 @@ html.comet-active #cometCursor {
     left: 46px;
     right: 46px;
     width: auto;
-    top: 41%;
+    top: 42%;
     text-align: center;
     transform: translate3d(0, -50%, 0px);
     transform-origin: center center;
@@ -4131,11 +4131,11 @@ html.comet-active #cometCursor {
   }
 
   .ui .hero[data-side="center"] {
-    top: 44%;
+    top: 45%;
   }
 
   .ui .hero.has-panel-extra {
-    top: 44%;
+    top: 38%;
     transform: translate3d(0, -50%, 0px);
     transform-origin: center center;
     max-height: none;
