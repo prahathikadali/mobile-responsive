@@ -1786,7 +1786,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       ];
       const teamSpecs = [
         { title: 'G VEERASAI NAIDU', sub: 'TECH HEAD · LECTURER IN AI & ROBOTICS', tex: './assets/tech%20team/veera.jpg.jpeg', x: 5.0, y: 0.2 },
-        { title: 'N LIKITHA JASMINE', sub: 'TECH TEAM · ADITYA ROBOVERSE 2K27', tex: './assets/tech%20team/N%20Likitha%20Jasmine.jpeg', x: -5.0, y: -0.2 },
+        { title: 'N LIKHITHA JASMINE', sub: 'TECH TEAM · ADITYA ROBOVERSE 2K27', tex: './assets/tech%20team/N%20Likitha%20Jasmine.jpeg', x: -5.0, y: -0.2 },
         { title: 'D SRIKARI', sub: 'TECH TEAM · ADITYA ROBOVERSE 2K27', tex: './assets/tech%20team/D%20Srikari.jpeg', x: 4.5, y: 0.3 },
         { title: 'K PRAHATHI', sub: 'TECH TEAM · ADITYA ROBOVERSE 2K27', tex: './assets/tech%20team/K%20Prahathi.jpeg', x: -5.0, y: 0.1 },
       ];

@@ -130,7 +130,7 @@ const CONTACT_DIRECTORY = [
   {
     group: 'Technical Support Team',
     entries: [
-      { name: 'N. Likitha', phone: '9014966855' },
+      { name: 'N. Likhitha Jasmine', phone: '9014966855' },
       { name: 'K. Prahathi', phone: '9493365577' },
     ],
   },
@@ -146,7 +146,7 @@ const CONTACT_DIRECTORY = [
 // Tech Team 3D Showcase Roster (/assets/tech team/)
 const TEAM_MEMBERS = [
   { photo: './assets/tech%20team/veera.jpg.jpeg', heading: 'Tech Head', name: 'G Veerasai Naidu', role: 'Trainer in Artificial Intelligence & Robotics', group: '', tag: '' },
-  { photo: './assets/tech%20team/N%20Likitha%20Jasmine.jpeg', heading: 'Tech Team', name: 'N Likitha Jasmine', role: '', group: '', tag: '' },
+  { photo: './assets/tech%20team/N%20Likitha%20Jasmine.jpeg', heading: 'Tech Team', name: 'N Likhitha Jasmine', role: '', group: '', tag: '' },
   { photo: './assets/tech%20team/D%20Srikari.jpeg', heading: 'Tech Team', name: 'D Srikari', role: '', group: '', tag: '', pos: [0.17, -0.03] },
   { photo: './assets/tech%20team/K%20Prahathi.jpeg', heading: 'Tech Team', name: 'K Prahathi', role: '', group: '', tag: '' }
 ];
@@ -316,10 +316,10 @@ const TEAM_MEMBERS = [
         const defaultPos = planetPositionBySection[wrap(o.id, planetPositionBySection.length)];
         const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[o.id]?.pos) ? TEAM_MEMBERS[o.id].pos : defaultPos;
         const laneX = isPortrait ? 0 : rawX;
-        const laneY = isPortrait ? (techTeamMode ? 0 : 0.105) : rawY;
+        const laneY = isPortrait ? (techTeamMode ? 0 : 0.125) : rawY;
         o.worldX = laneX * W * planetHorizon / F;
         o.worldY = laneY * H * planetHorizon / F;
-        o.r = isPortrait ? (techTeamMode ? 240 : 210) : (techTeamMode ? 310 : 150);
+        o.r = isPortrait ? (techTeamMode ? 240 : 215) : (techTeamMode ? 310 : 150);
       }
     }
 
@@ -424,7 +424,7 @@ const TEAM_MEMBERS = [
     const defaultPos = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
     const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[slot]?.pos) ? TEAM_MEMBERS[slot].pos : defaultPos;
     const laneX = isPortrait ? 0 : rawX;
-    const laneY = isPortrait ? (techTeamMode ? 0 : 0.105) : rawY;
+    const laneY = isPortrait ? (techTeamMode ? 0 : 0.125) : rawY;
     const cIdx = wrap(slot, planetColorBySection.length);
     return seeded(slot + 1, 0x89af3, () => {
       return {
@@ -432,7 +432,7 @@ const TEAM_MEMBERS = [
         worldX: laneX * W * planetHorizon / F,
         worldY: laneY * H * planetHorizon / F,
         worldZ,
-        r: isPortrait ? (techTeamMode ? 240 : 210) : (techTeamMode ? 310 : 150),
+        r: isPortrait ? (techTeamMode ? 240 : 215) : (techTeamMode ? 310 : 150),
         color: planetColorBySection[cIdx],
         spin: (slot % 2 === 0 ? 1 : -1) * (0.14 + rnd() * 0.08),
         phase: rnd() * TAU,
@@ -1653,7 +1653,7 @@ const TEAM_MEMBERS = [
   let fullscreenAttempted = false;
   let userExitedFullscreen = false;
   function tryEnterFullscreen() {
-    if (userExitedFullscreen || document.fullscreenElement) return;
+    if (mobile || window.innerWidth <= 768 || matchMedia('(max-width:768px)').matches || userExitedFullscreen || document.fullscreenElement) return;
     const el = document.documentElement;
     if (el && typeof el.requestFullscreen === 'function') {
       fullscreenAttempted = true;
