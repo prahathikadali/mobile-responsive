@@ -316,10 +316,10 @@ const TEAM_MEMBERS = [
         const defaultPos = planetPositionBySection[wrap(o.id, planetPositionBySection.length)];
         const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[o.id]?.pos) ? TEAM_MEMBERS[o.id].pos : defaultPos;
         const laneX = isPortrait ? 0 : rawX;
-        const laneY = isPortrait ? (techTeamMode ? 0 : 0.115) : rawY;
+        const laneY = isPortrait ? (techTeamMode ? 0 : 0.105) : rawY;
         o.worldX = laneX * W * planetHorizon / F;
         o.worldY = laneY * H * planetHorizon / F;
-        o.r = isPortrait ? (techTeamMode ? 240 : 160) : (techTeamMode ? 310 : 150);
+        o.r = isPortrait ? (techTeamMode ? 240 : 210) : (techTeamMode ? 310 : 150);
       }
     }
 
@@ -424,7 +424,7 @@ const TEAM_MEMBERS = [
     const defaultPos = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
     const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[slot]?.pos) ? TEAM_MEMBERS[slot].pos : defaultPos;
     const laneX = isPortrait ? 0 : rawX;
-    const laneY = isPortrait ? (techTeamMode ? 0 : 0.115) : rawY;
+    const laneY = isPortrait ? (techTeamMode ? 0 : 0.105) : rawY;
     const cIdx = wrap(slot, planetColorBySection.length);
     return seeded(slot + 1, 0x89af3, () => {
       return {
@@ -432,7 +432,7 @@ const TEAM_MEMBERS = [
         worldX: laneX * W * planetHorizon / F,
         worldY: laneY * H * planetHorizon / F,
         worldZ,
-        r: isPortrait ? (techTeamMode ? 240 : 160) : (techTeamMode ? 310 : 150),
+        r: isPortrait ? (techTeamMode ? 240 : 210) : (techTeamMode ? 310 : 150),
         color: planetColorBySection[cIdx],
         spin: (slot % 2 === 0 ? 1 : -1) * (0.14 + rnd() * 0.08),
         phase: rnd() * TAU,
