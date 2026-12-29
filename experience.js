@@ -301,6 +301,7 @@ const TEAM_MEMBERS = [
   const palette = ['#d9e8ff', '#8cbbff', '#8bd7e4', '#b5a1e9', '#e2a6cf', '#efc4a1', '#fff0d8'];
   let W, H, D, F, bgGradient, edgeGradient;
   let canRepositionObjects = false;
+  let touch = null;
 
   function resize() {
     const nextW = Math.max(1, canvas.clientWidth || innerWidth);
@@ -516,7 +517,7 @@ const TEAM_MEMBERS = [
   let target = openingStoryPhase, travel = openingStoryPhase, storyTarget = openingStoryPhase, storyTravel = openingStoryPhase;
   let hover = 0, hoverTarget = 0, active = 0, activeTarget = 0;
   let mouseX = W / 2, mouseY = H / 2, mx = 0, my = 0, tx = 0, ty = 0;
-  let lastInput = performance.now(), last = lastInput, time = 0, touch = null, velocity = 0;
+  let lastInput = performance.now(), last = lastInput, time = 0, velocity = 0;
   let lastChapterEnteredAt = 0;
   const rewindState = {
     active: false,
