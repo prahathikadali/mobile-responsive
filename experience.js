@@ -316,8 +316,8 @@ const TEAM_MEMBERS = [
       for (const o of objects) {
         const defaultPos = planetPositionBySection[wrap(o.id, planetPositionBySection.length)];
         const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[o.id]?.pos) ? TEAM_MEMBERS[o.id].pos : defaultPos;
-        const laneX = isPortrait ? 0 : rawX;
-        const laneY = isPortrait ? (techTeamMode ? 0 : 0.06) : rawY;
+        const laneX = isPortrait ? (techTeamMode ? 0 : rawX * 0.25) : rawX;
+        const laneY = isPortrait ? (techTeamMode ? 0 : 0.055) : rawY;
         o.worldX = laneX * W * planetHorizon / F;
         o.worldY = laneY * H * planetHorizon / F;
         o.r = isPortrait ? (techTeamMode ? 240 : 215) : (techTeamMode ? 310 : 150);
@@ -424,8 +424,8 @@ const TEAM_MEMBERS = [
     const worldZ = sectionCenterTravel + planetHorizon - section.holdSpan / 2;
     const defaultPos = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
     const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[slot]?.pos) ? TEAM_MEMBERS[slot].pos : defaultPos;
-    const laneX = isPortrait ? 0 : rawX;
-    const laneY = isPortrait ? (techTeamMode ? 0 : 0.06) : rawY;
+    const laneX = isPortrait ? (techTeamMode ? 0 : rawX * 0.25) : rawX;
+    const laneY = isPortrait ? (techTeamMode ? 0 : 0.055) : rawY;
     const cIdx = wrap(slot, planetColorBySection.length);
     return seeded(slot + 1, 0x89af3, () => {
       return {
@@ -468,7 +468,7 @@ const TEAM_MEMBERS = [
     }
     for (const o of objects) {
       const dz = o.worldZ - travelPos;
-      o.opacity = smooth(planetHorizon, planetHorizon - planetFadeDistance, dz);
+      o.opacity = smooth(planetHorizon, planetHorizon - planetFadeDistance, dz) * smooth(60, 420, dz);
     }
   }
 
@@ -561,17 +561,17 @@ const TEAM_MEMBERS = [
     const dx = x - touch.startX, dy = y - touch.startY;
     if (!touch.axis && Math.max(Math.abs(dx), Math.abs(dy)) >= 7) {
       touch.axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
-      if (touch.axis === 'y') move(-dy * 2.25);
+      if (touch.axis === 'y') move(-dy * 2.65);
     } else if (touch.axis === 'y') {
-      const step = (touch.y - y) * 2.25;
+      const step = (touch.y - y) * 2.65;
       move(step);
-      touch.vy = touch.vy * 0.45 + (step / dtMs) * 16.67 * 0.55;
+      touch.vy = touch.vy * 0.4 + (step / dtMs) * 16.67 * 0.6;
     }
     touch.x = x; touch.y = y; touch.lastTime = now;
   }
   function touchFinish() {
-    if (touch && touch.axis === 'y' && Math.abs(touch.vy) > 0.8) {
-      touchMomentum = clamp(touch.vy, -42, 42);
+    if (touch && touch.axis === 'y' && Math.abs(touch.vy) > 0.6) {
+      touchMomentum = clamp(touch.vy, -48, 48);
     }
     touch = null; activeTarget = 0; tx = ty = 0; lastInput = performance.now();
   }
@@ -1620,13 +1620,17 @@ const TEAM_MEMBERS = [
     lastDraw = now;
     const dt = Math.min(0.10, (now - last) / 1000);
     last = now;
-    if (touch === null && Math.abs(touchMomentum) > 0.15) {
+    if (touch === null && Math.abs(touchMomentum) > 0.12) {
       move(touchMomentum * (dt * 60));
-      touchMomentum *= Math.exp(-dt * 6.5);
+      touchMomentum *= Math.exp(-dt * 5.2);
     } else if (touch === null) {
       touchMomentum = 0;
     }
-    const sm = 1 - Math.exp(-dt * 10);
+    if (mobile && touch === null && !reduced) {
+      tx = Math.sin(time * 0.45) * 0.38;
+      ty = Math.cos(time * 0.34) * 0.32;
+    }
+    const sm = 1 - Math.exp(-dt * (mobile ? 8.5 : 10));
     mx += (tx - mx) * sm;
     my += (ty - my) * sm;
     active += (activeTarget - active) * sm;
