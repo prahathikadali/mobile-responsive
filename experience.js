@@ -459,17 +459,35 @@ const TEAM_MEMBERS = [
     }
     const p = currentPlanetSection;
     const cycle = currentPlanetCycle;
+    const activeKey = `${cycle}:${p}`;
     if (p !== lastPlanetCell || cycle !== lastPlanetCycle) {
       lastPlanetCell = p;
       lastPlanetCycle = cycle;
-      planetCells.clear();
-      planetCells.set(p, makePlanet(p, cycle));
+      if (!planetCells.has(activeKey)) {
+        planetCells.set(activeKey, makePlanet(p, cycle));
+      }
+      if (planetCells.size > 2) {
+        for (const key of planetCells.keys()) {
+          if (key !== activeKey) {
+            const oldObj = planetCells.get(key);
+            const oldDz = oldObj.worldZ - travelPos;
+            if (oldDz <= 15 || oldDz > planetHorizon + 300) planetCells.delete(key);
+          }
+        }
+      }
       objects = Array.from(planetCells.values());
     }
-    for (const o of objects) {
+    let pruned = false;
+    for (const [key, o] of planetCells.entries()) {
       const dz = o.worldZ - travelPos;
-      o.opacity = smooth(planetHorizon, planetHorizon - planetFadeDistance, dz) * smooth(60, 420, dz);
+      if (key !== activeKey && (dz <= 15 || dz > planetHorizon + 300)) {
+        planetCells.delete(key);
+        pruned = true;
+        continue;
+      }
+      o.opacity = smooth(planetHorizon, planetHorizon - planetFadeDistance, dz) * smooth(15, 160, dz);
     }
+    if (pruned) objects = Array.from(planetCells.values());
   }
 
   let meteor = null, nextMeteor = 1.6;
@@ -548,22 +566,27 @@ const TEAM_MEMBERS = [
   function beginFinger(x, y) {
     touchMomentum = 0;
     touch = { x, y, startX: x, startY: y, axis: null, lastTime: performance.now(), vy: 0 };
-    pointer(x, y);
-    active = 1;
+    mouseX = x; mouseY = y;
+    activeTarget = 1;
     lastInput = performance.now();
   }
   function moveFinger(x, y) {
     if (touch === null || isModalOpen()) return;
-    pointer(x, y);
+    mouseX = x; mouseY = y;
+    activeTarget = 1;
     const now = performance.now();
     const dtMs = Math.max(4, now - touch.lastTime);
     lastInput = now;
     const dx = x - touch.startX, dy = y - touch.startY;
-    if (!touch.axis && Math.max(Math.abs(dx), Math.abs(dy)) >= 7) {
+    if (!touch.axis && Math.max(Math.abs(dx), Math.abs(dy)) >= 6) {
       touch.axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
-      if (touch.axis === 'y') move(-dy * 2.65);
+      if (touch.axis === 'y') {
+        const step = (touch.startY - y) * 2.4;
+        move(step);
+        touch.vy = (step / dtMs) * 16.67;
+      }
     } else if (touch.axis === 'y') {
-      const step = (touch.y - y) * 2.65;
+      const step = (touch.y - y) * 2.4;
       move(step);
       touch.vy = touch.vy * 0.4 + (step / dtMs) * 16.67 * 0.6;
     }
@@ -571,9 +594,9 @@ const TEAM_MEMBERS = [
   }
   function touchFinish() {
     if (touch && touch.axis === 'y' && Math.abs(touch.vy) > 0.6) {
-      touchMomentum = clamp(touch.vy, -48, 48);
+      touchMomentum = clamp(touch.vy, -44, 44);
     }
-    touch = null; activeTarget = 0; tx = ty = 0; lastInput = performance.now();
+    touch = null; activeTarget = 0; lastInput = performance.now();
   }
 
   if (window.PointerEvent) {
@@ -1626,11 +1649,11 @@ const TEAM_MEMBERS = [
     } else if (touch === null) {
       touchMomentum = 0;
     }
-    if (mobile && touch === null && !reduced) {
-      tx = Math.sin(time * 0.45) * 0.38;
-      ty = Math.cos(time * 0.34) * 0.32;
+    if (mobile && !reduced) {
+      tx = Math.sin(time * 0.35) * 0.18;
+      ty = Math.cos(time * 0.27) * 0.14;
     }
-    const sm = 1 - Math.exp(-dt * (mobile ? 8.5 : 10));
+    const sm = 1 - Math.exp(-dt * 10);
     mx += (tx - mx) * sm;
     my += (ty - my) * sm;
     active += (activeTarget - active) * sm;
