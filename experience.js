@@ -130,7 +130,7 @@ const CONTACT_DIRECTORY = [
   {
     group: 'Technical Support Team',
     entries: [
-      { name: 'N. Girish', phone: '93907 00498' },
+      { name: 'N. Likitha', phone: '9014966855' },
       { name: 'K. Prahathi', phone: '9493365577' },
     ],
   },
