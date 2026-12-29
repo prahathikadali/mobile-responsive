@@ -318,16 +318,8 @@ const TEAM_MEMBERS = [
     if (canvas.width !== cw) canvas.width = cw;
     if (canvas.height !== ch) canvas.height = ch;
     ctx.setTransform(D, 0, 0, D, 0, 0);
-    if (canRepositionObjects) {
-      for (const o of objects) {
-        const defaultPos = planetPositionBySection[wrap(o.id, planetPositionBySection.length)];
-        const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[o.id]?.pos) ? TEAM_MEMBERS[o.id].pos : defaultPos;
-        const laneX = isPortrait ? (techTeamMode ? 0 : rawX * 0.14) : rawX;
-        const laneY = isPortrait ? (techTeamMode ? 0 : 0.045) : rawY;
-        o.worldX = laneX * W * planetHorizon / F;
-        o.worldY = laneY * H * planetHorizon / F;
-        o.r = isPortrait ? (techTeamMode ? 240 : 185) : (techTeamMode ? 310 : 150);
-      }
+    if (canRepositionObjects && storyTimeline.length) {
+      syncWorld(travel);
     }
 
     bgGradient = ctx.createLinearGradient(0, 0, W, H);
@@ -423,29 +415,24 @@ const TEAM_MEMBERS = [
     return entry;
   });
 
-  function makePlanet(id, cycle) {
+  function makePlanet(id) {
     const slot = wrap(id, chapters.length);
-    const section = storyTimeline[slot];
-    const enterFar = Math.max(planetHorizon, (section.span || 0) + 60);
-    const worldZ = cycle * storyCycle + section.start + enterFar;
-    const defaultPos = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
-    const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[slot]?.pos) ? TEAM_MEMBERS[slot].pos : defaultPos;
-    const laneX = isPortrait ? (techTeamMode ? 0 : rawX * 0.14) : rawX;
-    const laneY = isPortrait ? (techTeamMode ? 0 : 0.045) : rawY;
     const cIdx = wrap(slot, planetColorBySection.length);
     return seeded(slot + 1, 0x89af3, () => {
+      const ph = rnd() * TAU;
       return {
         id: slot,
-        enterFar,
-        worldX: laneX * W * planetHorizon / F,
-        worldY: laneY * H * planetHorizon / F,
-        worldZ,
-        r: isPortrait ? (techTeamMode ? 240 : 185) : (techTeamMode ? 310 : 150),
         color: planetColorBySection[cIdx],
         spin: (slot % 2 === 0 ? 1 : -1) * (0.14 + rnd() * 0.08),
-        phase: rnd() * TAU,
+        phase: ph,
+        spinAngle: ph,
+        cloudAngle: ph + 0.17 * TAU,
         ringed: slot === 2 || slot === 4,
-        ringTilt: slot === 2 ? -0.32 : 0.28
+        ringTilt: slot === 2 ? -0.32 : 0.28,
+        screenX: W * 0.5,
+        screenY: H * 0.5,
+        r: 100,
+        opacity: 0,
       };
     });
   }
@@ -464,42 +451,59 @@ const TEAM_MEMBERS = [
         gas.push(...c.gas);
       }
     }
-    const p = currentPlanetSection;
-    const cycle = currentPlanetCycle;
-    const activeKey = `${cycle}:${p}`;
-    if (p !== lastPlanetCell || cycle !== lastPlanetCycle) {
-      lastPlanetCell = p;
-      lastPlanetCycle = cycle;
-      if (!planetCells.has(activeKey)) {
-        planetCells.set(activeKey, makePlanet(p, cycle));
+    if (!storyTimeline.length || !storyCycle) return;
+    if (objects.length !== chapters.length) {
+      for (let i = 0; i < chapters.length; i++) {
+        if (!planetCells.has(i)) planetCells.set(i, makePlanet(i));
       }
-      if (planetCells.size > 2) {
-        for (const key of planetCells.keys()) {
-          if (key !== activeKey) {
-            const oldObj = planetCells.get(key);
-            const oldDz = oldObj.worldZ - travelPos;
-            const pruneNear = isPortrait ? 120 : 15;
-            if (oldDz <= pruneNear || oldDz > (oldObj.enterFar || planetHorizon) + 360) planetCells.delete(key);
-          }
-        }
-      }
-      objects = Array.from(planetCells.values());
+      objects = Array.from({ length: chapters.length }, (_, i) => planetCells.get(i));
     }
-    let pruned = false;
-    const exitNear = isPortrait ? 140 : 15;
-    const exitFull = isPortrait ? 440 : 160;
-    const pruneNear = isPortrait ? 120 : 15;
-    for (const [key, o] of planetCells.entries()) {
-      const dz = o.worldZ - travelPos;
-      const enterFar = o.enterFar || planetHorizon;
-      if (key !== activeKey && (dz <= pruneNear || dz > enterFar + 360)) {
-        planetCells.delete(key);
-        pruned = true;
-        continue;
+
+    const localTravel = wrap(travelPos, storyCycle);
+    const targetR = isPortrait
+      ? clamp(Math.min(W * 0.175, H * 0.086), 48, 78)
+      : clamp(Math.min(W * 0.115, H * 0.195), 76, 166);
+
+    for (let slot = 0; slot < storyTimeline.length; slot++) {
+      const o = planetCells.get(slot);
+      if (!o) continue;
+      const entry = storyTimeline[slot];
+      const restCenter = entry.start + entry.span * REST_U;
+      let d = localTravel - restCenter;
+      if (d > storyCycle * 0.5) d -= storyCycle;
+      if (d < -storyCycle * 0.5) d += storyCycle;
+
+      const fadeHalf = entry.span * 0.62;
+      const t = d / fadeHalf;
+      let opacity = smooth(-1.05, -0.40, t) * (1 - smooth(0.40, 1.05, t));
+
+      const defaultPos = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
+      const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[slot]?.pos) ? TEAM_MEMBERS[slot].pos : defaultPos;
+      const side = rawX >= 0 ? 1 : -1;
+
+      let baseX, baseY, arcX, arcY;
+      if (isPortrait) {
+        baseX = W * 0.5;
+        baseY = H * 0.65;
+        if (slot === 4 || slot === 5) opacity *= 0.62;
+        const clampedT = clamp(t, -1.15, 1.15);
+        arcX = side * Math.sin(clampedT * Math.PI * 0.5) * Math.min(W * 0.22, 86);
+        arcY = -(1 - Math.cos(clampedT * Math.PI * 0.5)) * Math.min(H * 0.04, 26);
+      } else {
+        baseX = W * 0.5 + rawX * 1.18 * W;
+        baseY = H * (0.50 + rawY * 1.15);
+        arcX = side * (t * t) * Math.min(W * 0.075, 92);
+        arcY = -t * Math.min(H * 0.22, 180);
       }
-      o.opacity = smooth(enterFar, enterFar - planetFadeDistance, dz) * smooth(exitNear, exitFull, dz);
+
+      const idleX = reduced ? 0 : Math.sin(time * 0.42 + slot * 1.7) * (isPortrait ? 5 : 9) - mx * (isPortrait ? 6 : 16);
+      const idleY = reduced ? 0 : Math.cos(time * 0.34 + slot * 1.3) * (isPortrait ? 4 : 7) - my * (isPortrait ? 4 : 11);
+
+      o.screenX = baseX + arcX + idleX;
+      o.screenY = baseY + arcY + idleY;
+      o.r = targetR;
+      o.opacity = opacity;
     }
-    if (pruned) objects = Array.from(planetCells.values());
   }
 
   let meteor = null, nextMeteor = 1.6;
@@ -968,14 +972,14 @@ const TEAM_MEMBERS = [
     const map = planetMaps[o.color], air = atmosphereMap;
     const n = mobile
       ? (r < 16 ? 48 : 128)
-      : (r < 18 ? 48 : r < 55 ? 96 : r < 110 ? 144 : r < 220 ? 256 : 360);
+      : (r < 18 ? 48 : r < 60 ? 128 : 240);
     const geom = sphereData(n);
     let b = planetBuffers.get(o);
     if (!b || b.n !== n) {
       const c = document.createElement('canvas');
       c.width = c.height = n;
       const x = c.getContext('2d');
-      b = { n, c, x, im: x.createImageData(n, n), last: -999, mw: -1, mh: -1, aw: -1, ah: -1, mapRow: null, airRow: null };
+      b = { n, c, x, im: x.createImageData(n, n), last: -999, lastTime: -1, mw: -1, mh: -1, aw: -1, ah: -1, mapRow: null, airRow: null };
       planetBuffers.set(o, b);
     }
     if (b.mw !== map.w || b.mh !== map.h) {
@@ -991,12 +995,19 @@ const TEAM_MEMBERS = [
       b.airRow = rows;
     }
 
-    const spinFps = mobile ? 36 : (n >= 300 ? 45 : 60);
+    const spinFps = mobile ? 36 : 60;
     if (time - b.last > 1 / spinFps) {
       b.last = time;
+      const prevT = b.lastTime >= 0 ? b.lastTime : time;
+      const stepDt = clamp(time - prevT, 0, 0.1);
+      b.lastTime = time;
+      const torque = reduced ? 0 : clamp(velocity * 0.00022, -0.45, 0.45);
+      o.spinAngle = (o.spinAngle ?? o.phase) + stepDt * ((reduced ? 0 : o.spin) + torque);
+      o.cloudAngle = (o.cloudAngle ?? (o.phase + 0.17 * TAU)) + stepDt * ((reduced ? 0 : o.spin * 1.65) + torque * 1.25);
+
       const d = b.im.data;
-      const spinFrac = wrap(o.phase / TAU + time * o.spin / TAU, 1);
-      const cloudFrac = wrap(o.phase / TAU + time * o.spin * 1.65 / TAU + 0.17, 1);
+      const spinFrac = wrap(o.spinAngle / TAU, 1);
+      const cloudFrac = wrap(o.cloudAngle / TAU, 1);
       const glow = planetColors[o.color].air;
       const cloudColor = o.color === 0 ? [245, 249, 255] : glow;
       const cloudAmt = [0.38, 0.14, 0.18, 0.24, 0.10, 0.16][o.color];
@@ -1038,24 +1049,47 @@ const TEAM_MEMBERS = [
     const alpha = clamp(o.opacity ?? 1, 0, 1);
     const [ar, ag, ab] = planetColors[o.color].air;
 
-    // Subtle orbital HUD ring around selected worlds
-    if (o.ringed && r > 14) {
+    if (r > 18) {
+      const corona = ctx.createRadialGradient(p[0], p[1], r * 0.85, p[0], p[1], r * 1.38);
+      corona.addColorStop(0, `rgba(${ar}, ${ag}, ${ab}, 0.20)`);
+      corona.addColorStop(0.55, `rgba(${ar}, ${ag}, ${ab}, 0.07)`);
+      corona.addColorStop(1, `rgba(${ar}, ${ag}, ${ab}, 0)`);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = corona;
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], r * 1.38, 0, TAU);
+      ctx.fill();
+    }
+
+    const drawRingArc = (startAng, endAng) => {
+      if (!o.ringed || r <= 14) return;
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(p[0], p[1]);
       ctx.rotate(o.ringTilt);
-      ctx.strokeStyle = `rgba(${ar}, ${ag}, ${ab}, 0.34)`;
-      ctx.lineWidth = Math.max(1.0, r * 0.03);
+      ctx.strokeStyle = `rgba(${ar}, ${ag}, ${ab}, 0.36)`;
+      ctx.lineWidth = Math.max(1.2, r * 0.028);
       ctx.beginPath();
-      ctx.ellipse(0, 0, r * 1.55, r * 0.36, 0, 0, TAU);
+      ctx.ellipse(0, 0, r * 1.56, r * 0.36, 0, startAng, endAng);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(${ar}, ${ag}, ${ab}, 0.16)`;
+      ctx.lineWidth = Math.max(0.8, r * 0.012);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.72, r * 0.40, 0, startAng, endAng);
       ctx.stroke();
       ctx.restore();
-    }
+    };
+
+    // Back half of 3D ring occluded behind sphere
+    drawRingArc(Math.PI, TAU);
 
     ctx.globalAlpha = alpha;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(b.c, p[0] - r / 0.94, p[1] - r / 0.94, (r * 2) / 0.94, (r * 2) / 0.94);
+
+    // Front half of 3D ring passing in front of sphere
+    drawRingArc(0, Math.PI);
     ctx.globalAlpha = 1;
   }
 
@@ -1131,19 +1165,15 @@ const TEAM_MEMBERS = [
     const draw = [];
     for (const o of planetBuffers.keys()) if (!objects.includes(o)) planetBuffers.delete(o);
     if (!techTeamMode) {
-      const planetFar = planetHorizon + 360;
-      const rMax = isPortrait ? Math.min(W * 0.43, H * 0.23) : H * 0.33;
-      const softStart = rMax * 0.72;
-      const softSpan = Math.max(1, rMax - softStart);
+      const virtualZ = 1400;
+      const eyeParallax = eyeCamShift * (isPortrait ? 0.35 : 0.65);
+      const centerShift = eyeCenterX - W * 0.5;
       for (const o of objects) {
-        const p = project(o.worldX, o.worldY, o.worldZ, planetFar, eyeCamShift, eyeCenterX);
-        if (!p) continue;
-        const rawR = o.r * p[2];
-        const r = rawR > softStart
-          ? rMax - softSpan * Math.exp(-(rawR - softStart) / softSpan)
-          : rawR;
-        if (o.opacity <= 0.01) continue;
-        if (r >= 0.35 && visible(p, r * 1.2, viewX, viewX + viewW)) draw.push([o, p, r]);
+        if (o.opacity <= 0.015 || o.r < 0.35) continue;
+        const cx = o.screenX + centerShift - eyeParallax;
+        const cy = o.screenY;
+        const p = [cx, cy, o.r / 150, virtualZ, virtualZ];
+        if (visible(p, o.r * 1.85, viewX, viewX + viewW)) draw.push([o, p, o.r]);
       }
     }
     draw.sort((a, b) => b[1][3] - a[1][3]);
