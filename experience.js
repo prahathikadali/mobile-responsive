@@ -130,7 +130,7 @@ const CONTACT_DIRECTORY = [
   {
     group: 'Technical Support Team',
     entries: [
-      { name: 'N. Likhitha Jasmine', phone: '9014966855' },
+      { name: 'N.L.Jasmine', phone: '9014966855' },
       { name: 'K. Prahathi', phone: '9493365577' },
     ],
   },
@@ -326,8 +326,8 @@ const TEAM_MEMBERS = [
           if (o.isMobileOrbital) continue;
           const defaultPos = planetPositionBySection[wrap(o.id, planetPositionBySection.length)];
           const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[o.id]?.pos) ? TEAM_MEMBERS[o.id].pos : defaultPos;
-          const laneX = isPortrait ? 0 : rawX;
-          const laneY = isPortrait ? (techTeamMode ? 0 : 0.06) : rawY;
+          const laneX = isPortrait ? 0 : rawX * 0.62;
+          const laneY = isPortrait ? (techTeamMode ? 0 : 0.06) : rawY * 0.85;
           o.worldX = laneX * W * planetHorizon / F;
           o.worldY = laneY * H * planetHorizon / F;
           o.r = isPortrait ? (techTeamMode ? 240 : 215) : (techTeamMode ? 310 : 150);
@@ -437,8 +437,8 @@ const TEAM_MEMBERS = [
     const worldZ = sectionCenterTravel + planetHorizon - section.holdSpan / 2;
     const defaultPos = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
     const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[slot]?.pos) ? TEAM_MEMBERS[slot].pos : defaultPos;
-    const laneX = isPortrait ? 0 : rawX;
-    const laneY = isPortrait ? (techTeamMode ? 0 : 0.06) : rawY;
+    const laneX = isPortrait ? 0 : rawX * 0.62;
+    const laneY = isPortrait ? (techTeamMode ? 0 : 0.06) : rawY * 0.85;
     const cIdx = wrap(slot, planetColorBySection.length);
     return seeded(slot + 1, 0x89af3, () => {
       return {
