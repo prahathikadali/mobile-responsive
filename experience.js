@@ -471,9 +471,10 @@ const TEAM_MEMBERS = [
         cloudAngle: ph + 0.17 * TAU,
         ringed: slot === 2 || slot === 4,
         ringTilt: slot === 2 ? -0.32 : 0.28,
-        screenX: W * 0.5,
-        screenY: H * 0.5,
-        r: 72,
+        worldX: 0,
+        worldY: 0,
+        worldZ: 1800,
+        r: 195,
         opacity: 0,
       };
     });
@@ -520,9 +521,10 @@ const TEAM_MEMBERS = [
     }
 
     const localTravel = wrap(travelPos, storyCycle);
-    const targetR = isPortrait
-      ? clamp(Math.min(W * 0.175, H * 0.086), 48, 78)
-      : clamp(Math.min(W * 0.145, H * 0.21), 54, 110);
+    const restZ = 1800;
+    const baseR = isPortrait
+      ? clamp(Math.min(W, H) * 0.50, 145, 220)
+      : clamp(Math.min(W, H) * 0.36, 120, 180);
 
     for (let slot = 0; slot < storyTimeline.length; slot++) {
       const o = mobileOrbitalCells.get(slot);
@@ -533,35 +535,23 @@ const TEAM_MEMBERS = [
       if (d > storyCycle * 0.5) d -= storyCycle;
       if (d < -storyCycle * 0.5) d += storyCycle;
 
-      const fadeHalf = entry.span * 0.62;
-      const t = d / fadeHalf;
-      let opacity = smooth(-1.05, -0.40, t) * (1 - smooth(0.40, 1.05, t));
-
-      const defaultPos = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
-      const [rawX, rawY] = defaultPos;
-      const side = rawX >= 0 ? 1 : -1;
-
-      let baseX, baseY, arcX, arcY;
-      if (isPortrait) {
-        baseX = W * 0.5;
-        baseY = H * 0.65;
-        if (slot === 4 || slot === 5) opacity *= 0.62;
-        const clampedT = clamp(t, -1.15, 1.15);
-        arcX = side * Math.sin(clampedT * Math.PI * 0.5) * Math.min(W * 0.22, 86);
-        arcY = -(1 - Math.cos(clampedT * Math.PI * 0.5)) * Math.min(H * 0.04, 26);
-      } else {
-        baseX = W * 0.5 + rawX * 1.12 * W;
-        baseY = H * (0.50 + rawY * 1.05);
-        arcX = side * (t * t) * Math.min(W * 0.07, 72);
-        arcY = -t * Math.min(H * 0.18, 120);
+      const dz = restZ - d * 0.62;
+      if (dz < 720 || dz > 2760) {
+        o.opacity = 0;
+        continue;
       }
 
-      const idleX = reduced ? 0 : Math.sin(time * 0.42 + slot * 1.7) * 5 - mx * 6;
-      const idleY = reduced ? 0 : Math.cos(time * 0.34 + slot * 1.3) * 4 - my * 4;
+      let opacity = smooth(2720, 2180, dz) * smooth(760, 1260, dz);
+      if (isPortrait && (slot === 4 || slot === 5)) opacity *= 0.65;
 
-      o.screenX = baseX + arcX + idleX;
-      o.screenY = baseY + arcY + idleY;
-      o.r = targetR;
+      const [rawX, rawY] = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
+      const laneX = isPortrait ? rawX * 0.22 : rawX;
+      const laneY = isPortrait ? 0.048 : rawY * 0.85;
+
+      o.worldX = laneX * W * restZ / F;
+      o.worldY = laneY * H * restZ / F;
+      o.worldZ = travelPos + dz;
+      o.r = baseR;
       o.opacity = opacity;
     }
   }
@@ -1259,15 +1249,13 @@ const TEAM_MEMBERS = [
           if (r >= 0.35 && visible(p, r * 1.2, viewX, viewX + viewW)) draw.push([o, p, r]);
         }
       } else {
-        const virtualZ = 1400;
-        const eyeParallax = eyeCamShift * (isPortrait ? 0.35 : 0.65);
-        const centerShift = eyeCenterX - W * 0.5;
+        const rMax = isPortrait ? Math.min(W * 0.38, H * 0.21) : H * 0.33;
         for (const o of objects) {
-          if (!o.isMobileOrbital || o.opacity <= 0.015 || o.r < 0.35) continue;
-          const cx = o.screenX + centerShift - eyeParallax;
-          const cy = o.screenY;
-          const p = [cx, cy, o.r / 150, virtualZ, virtualZ];
-          if (visible(p, o.r * 1.85, viewX, viewX + viewW)) draw.push([o, p, o.r]);
+          if (!o.isMobileOrbital || o.opacity <= 0.01) continue;
+          const p = project(o.worldX, o.worldY, o.worldZ, planetHorizon, eyeCamShift, eyeCenterX);
+          if (!p) continue;
+          const r = Math.min(rMax, o.r * p[2]);
+          if (r >= 0.35 && visible(p, r * 1.85, viewX, viewX + viewW)) draw.push([o, p, r]);
         }
       }
     }
