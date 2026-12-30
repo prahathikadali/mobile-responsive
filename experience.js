@@ -9,7 +9,7 @@ if (document.fonts) {
 /* =========================================================
    MISSION AIRA A27 EVENT DATA & LIVE COUNTDOWN
    ========================================================= */
-const EVENT_DATE = new Date('2027-01-23T07:30:00+05:30').getTime();
+const EVENT_DATE = new Date('2027-02-26T07:30:00+05:30').getTime();
 
 (() => {
   const countdownEl = document.getElementById('countdownReadout');
@@ -107,10 +107,10 @@ const FAQS = [
   },
   {
     q: 'How and when are the ₹1,00,000 and ₹50,000 cash prizes awarded?',
-    a: 'Each category has its own independent prize pool of ₹1,00,000 for 1st Place and ₹50,000 for 2nd Place (₹3,00,000 total). Official participation certificates are provided to all participants, and prizes, trophies, and winner certificates are awarded during the closing ceremony on January 23, 2027.',
+    a: 'Each category has its own independent prize pool of ₹1,00,000 for 1st Place and ₹50,000 for 2nd Place (₹3,00,000 total). Official participation certificates are provided to all participants, and prizes, trophies, and winner certificates are awarded during the closing ceremony on February 26, 2027.',
   },
   {
-    q: 'What should we bring to the venue on January 23, 2027?',
+    q: 'What should we bring to the venue on February 26, 2027?',
     a: 'Bring your assembled robot, spare batteries and chargers, repair tools, laptop/controllers, valid college ID cards for all registered members, and your official registration pass (soft copy or hard copy accepted) for check-in between 07:30 AM and 10:00 AM.',
   },
   {
@@ -1622,7 +1622,7 @@ const TEAM_MEMBERS = [
           <article class="story-prize-card">
             <small>What Every Team Gets</small>
             <strong>Participant &amp; Event Perks</strong>
-            <p>Lunch &amp; snacks on Jan 23 for all participants, official participation certificates &amp; track practice from 07:30 AM – 09:30 AM on 23rd Jan 2027 (first-come, first-served).</p>
+            <p>Lunch &amp; snacks on Feb 26 for all participants, official participation certificates &amp; track practice from 07:30 AM – 09:30 AM on 26th Feb 2027 (first-come, first-served).</p>
           </article>
           <article class="story-prize-card">
             <small>Outstation Hospitality</small>
@@ -4842,7 +4842,7 @@ const TEAM_MEMBERS = [
 
           <div class="hud-card">
             <span class="hud-no">DECLARATION &amp; TERMS</span>
-            <p class="hud-muted" style="margin:8px 0">All squad members must carry valid physical college ID cards at Aditya Degree College, Kakinada on Jan 23, 2027 (07:30 AM check-in). Robots must pass safety inspection.</p>
+            <p class="hud-muted" style="margin:8px 0">All squad members must carry valid physical college ID cards at Aditya Degree College, Kakinada on Feb 26, 2027 (07:30 AM check-in). Robots must pass safety inspection.</p>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:6px 0 14px">
               <a href="./assets/mission-agreement.pdf?v=2" id="missionProtocolPdfBtn" target="_blank" rel="noopener noreferrer" class="hud-btn-ghost" style="display:inline-flex">MISSION PROTOCOL FORM ↗</a>
               <span id="protocolReadHint" class="protocol-read-hint ${regForm.protocolRead || regForm.consent ? 'is-read' : ''}">${regForm.protocolRead || regForm.consent ? '✓ Protocol opened — confirm below' : 'Open & read PDF to enable checkbox'}</span>
@@ -5318,7 +5318,7 @@ const TEAM_MEMBERS = [
       const id = rec.registration_id || 'A27';
       const team = rec.team_name || 'Our Squad';
       const arena = rec.category_name || 'MISSION AIRA A27';
-      return `🚀 Our squad "${team}" (Team ID: ${id}) is officially confirmed for ${arena} at MISSION AIRA A27 · Aditya RoboVerse 2K27 (Jan 23, 2027 · Aditya Degree College, Kakinada)! #MissionAIRAA27 #AdityaRoboVerse #Robotics`;
+      return `🚀 Our squad "${team}" (Team ID: ${id}) is officially confirmed for ${arena} at MISSION AIRA A27 · Aditya RoboVerse 2K27 (Feb 26, 2027 · Aditya Degree College, Kakinada)! #MissionAIRAA27 #AdityaRoboVerse #Robotics`;
     };
 
     const renderPlatforms = (rec) => {

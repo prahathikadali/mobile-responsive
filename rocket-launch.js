@@ -1782,7 +1782,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
         { title: 'GALACTIC GOAL', sub: '2V2 ROBO FOOTBALL · 1ST ₹1,00,000', tex: './assets/planets/planet-3.webp', x: 5.8, y: 1.0 },
         { title: 'BUILT BY MAKERS', sub: 'ADITYA DEGREE COLLEGE · KAKINADA', tex: './assets/planets/planet-4.webp', x: -5.5, y: 0.2 },
         { title: 'PERKS & STAY', sub: '₹3,00,000 TOTAL PRIZE POOL', tex: './assets/planets/planet-5.webp', x: 5.2, y: -0.8 },
-        { title: 'YOUR BOT OUR ARENA', sub: 'JANUARY 23, 2027 · KAKINADA', tex: './assets/planets/planet-6.webp', x: -5.4, y: 0.3 },
+        { title: 'YOUR BOT OUR ARENA', sub: 'FEBRUARY 26, 2027 · KAKINADA', tex: './assets/planets/planet-6.webp', x: -5.4, y: 0.3 },
       ];
       const teamSpecs = [
         { title: 'G VEERASAI NAIDU', sub: 'TECH HEAD · LECTURER IN AI & ROBOTICS', tex: './assets/tech%20team/veera.jpg.jpeg', x: 5.0, y: 0.2 },
