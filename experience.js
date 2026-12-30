@@ -546,7 +546,7 @@ const TEAM_MEMBERS = [
 
       const [rawX, rawY] = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
       const laneX = isPortrait ? rawX * 0.22 : rawX;
-      const laneY = isPortrait ? 0.048 : rawY * 0.85;
+      const laneY = isPortrait ? 0.072 : rawY * 0.85;
 
       o.worldX = laneX * W * restZ / F;
       o.worldY = laneY * H * restZ / F;
