@@ -873,7 +873,7 @@ nav .scramble-glyph.scrambling {
   left: auto;
   right: var(--right-story-inset);
   text-align: right;
-  width: min(740px, calc(100vw - var(--right-story-inset) - 12vw));
+  width: min(920px, calc(100vw - var(--right-story-inset) - 8vw));
 }
 
 .hero[data-side="high-left"] {
@@ -933,7 +933,7 @@ nav .scramble-glyph.scrambling {
   font-family: 'Gear8', 'Unbounded', sans-serif;
   font-weight: 700;
   font-style: normal;
-  font-size: clamp(32px, 5.8vw, 88px);
+  font-size: clamp(30px, 4.6vw, 76px);
   line-height: 1.02;
   letter-spacing: .075em;
   text-transform: uppercase;
@@ -943,6 +943,10 @@ nav .scramble-glyph.scrambling {
   transform: none;
   opacity: var(--story-alpha);
   filter: none;
+}
+
+.hero[data-side="center"] #storyTitle {
+  font-size: clamp(34px, 5.8vw, 88px);
 }
 
 .hero h1 .story-line {
