@@ -531,8 +531,8 @@ const TEAM_MEMBERS = [
     const localTravel = wrap(travelPos, storyCycle);
     const restZ = 1800;
     const baseR = isPortrait
-      ? clamp(Math.min(W, H) * 0.54, 155, 235)
-      : clamp(Math.min(W, H) * 0.38, 128, 190);
+      ? clamp(Math.min(W, H) * 0.46, 136, 200)
+      : clamp(Math.min(W, H) * 0.36, 124, 182);
 
     for (let slot = 0; slot < storyTimeline.length; slot++) {
       const o = mobileOrbitalCells.get(slot);
@@ -549,12 +549,11 @@ const TEAM_MEMBERS = [
         continue;
       }
 
-      let opacity = smooth(2720, 2180, dz) * smooth(760, 1260, dz);
-      if (isPortrait && (slot === 4 || slot === 5)) opacity *= 0.65;
+      const opacity = smooth(2720, 2180, dz) * smooth(760, 1260, dz);
 
       const [rawX, rawY] = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
-      const laneX = isPortrait ? rawX * 0.12 : rawX * 0.58;
-      const laneY = isPortrait ? ((slot === 4 || slot === 5) ? 0.105 : 0.045) : rawY * 0.75;
+      const laneX = isPortrait ? rawX * 0.08 : rawX * 0.58;
+      const laneY = isPortrait ? ((slot === 4 || slot === 5) ? 0.175 : 0.115) : rawY * 0.75;
 
       o.worldX = laneX * W * restZ / F;
       o.worldY = laneY * H * restZ / F;
@@ -1034,7 +1033,7 @@ const TEAM_MEMBERS = [
     if (!b || b.n !== n) {
       const c = document.createElement('canvas');
       c.width = c.height = n;
-      const x = c.getContext('2d');
+      const x = c.getContext('2d', { willReadFrequently: true }) || c.getContext('2d');
       b = { n, c, x, im: x.createImageData(n, n), last: -999, lastTime: -1, mw: -1, mh: -1, aw: -1, ah: -1, mapRow: null, airRow: null };
       planetBuffers.set(o, b);
     }
@@ -1053,15 +1052,17 @@ const TEAM_MEMBERS = [
 
     const spinFps = o.isMobileOrbital ? 36 : (n >= 300 ? 45 : 60);
     if (time - b.last > 1 / spinFps) {
-      b.last = time;
       let spinFrac, cloudFrac;
       if (o.isMobileOrbital) {
         const prevT = b.lastTime >= 0 ? b.lastTime : time;
         const stepDt = clamp(time - prevT, 0, 0.1);
         b.lastTime = time;
-        const torque = reduced ? 0 : clamp(velocity * 0.00022, -0.45, 0.45);
-        o.spinAngle = (o.spinAngle ?? o.phase) + stepDt * ((reduced ? 0 : o.spin) + torque);
-        o.cloudAngle = (o.cloudAngle ?? (o.phase + 0.17 * TAU)) + stepDt * ((reduced ? 0 : o.spin * 1.65) + torque * 1.25);
+        const safeVel = Number.isFinite(velocity) ? velocity : 0;
+        const torque = reduced ? 0 : clamp(safeVel * 0.00022, -0.45, 0.45);
+        const curSpin = Number.isFinite(o.spinAngle) ? o.spinAngle : o.phase;
+        const curCloud = Number.isFinite(o.cloudAngle) ? o.cloudAngle : (o.phase + 0.17 * TAU);
+        o.spinAngle = curSpin + stepDt * ((reduced ? 0 : o.spin) + torque);
+        o.cloudAngle = curCloud + stepDt * ((reduced ? 0 : o.spin * 1.65) + torque * 1.25);
         spinFrac = wrap(o.spinAngle / TAU, 1);
         cloudFrac = wrap(o.cloudAngle / TAU, 1);
       } else {
@@ -1106,6 +1107,7 @@ const TEAM_MEMBERS = [
         d[pi + 3] = alphaByte[i];
       }
       b.x.putImageData(b.im, 0, 0);
+      b.last = time;
     }
 
     const alpha = clamp(o.opacity ?? 1, 0, 1);
@@ -1166,7 +1168,6 @@ const TEAM_MEMBERS = [
 
     ctx.globalAlpha = alpha;
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(b.c, p[0] - r / 0.94, p[1] - r / 0.94, (r * 2) / 0.94, (r * 2) / 0.94);
 
     // Front half of 3D ring passing in front of sphere
