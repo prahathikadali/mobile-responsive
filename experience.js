@@ -324,13 +324,13 @@ const TEAM_MEMBERS = [
       } else {
         for (const o of objects) {
           if (o.isMobileOrbital) continue;
-          const defaultPos = planetPositionBySection[wrap(o.id, planetPositionBySection.length)];
+          const defaultPos = laptopPlanetBySection[wrap(o.id, laptopPlanetBySection.length)];
           const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[o.id]?.pos) ? TEAM_MEMBERS[o.id].pos : defaultPos;
           const laneX = isPortrait ? 0 : rawX;
           const laneY = isPortrait ? (techTeamMode ? 0 : 0.06) : rawY;
           o.worldX = laneX * W * planetHorizon / F;
           o.worldY = laneY * H * planetHorizon / F;
-          o.r = isPortrait ? (techTeamMode ? 240 : 215) : (techTeamMode ? 310 : 150);
+          o.r = isPortrait ? (techTeamMode ? 240 : 215) : (techTeamMode ? 310 : 175);
         }
       }
     }
@@ -400,6 +400,14 @@ const TEAM_MEMBERS = [
     [0.24, -0.10],  // 05: Right (text Center)
     [-0.24, 0.02],  // 06: Left  (text Right)
   ];
+  const laptopPlanetBySection = [
+    [0.185, 0.01],   // 01: Right of centered AIRA A27
+    [-0.140, -0.04], // 02: Left of COMET CHASE
+    [0.140, 0.04],   // 03: Right of GALACTIC GOAL
+    [-0.145, 0.00],  // 04: Left of BUILT BY MAKERS
+    [0.165, -0.04],  // 05: Right of PERKS & STAY
+    [-0.160, 0.01],  // 06: Left of YOUR BOT OUR ARENA contact cards
+  ];
   let currentPlanetSection = 0, currentPlanetCycle = 0;
   let techTeamMode = false;
   let teamZAnim = { slot: 0, zPos: 0, scale: 1, alpha: 1, blur: 0 };
@@ -435,7 +443,7 @@ const TEAM_MEMBERS = [
     const section = storyTimeline[slot];
     const sectionCenterTravel = cycle * storyCycle + section.start + section.holdSpan / 2;
     const worldZ = sectionCenterTravel + planetHorizon - section.holdSpan / 2;
-    const defaultPos = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
+    const defaultPos = laptopPlanetBySection[wrap(slot, laptopPlanetBySection.length)];
     const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[slot]?.pos) ? TEAM_MEMBERS[slot].pos : defaultPos;
     const laneX = isPortrait ? 0 : rawX;
     const laneY = isPortrait ? (techTeamMode ? 0 : 0.06) : rawY;
@@ -446,7 +454,7 @@ const TEAM_MEMBERS = [
         worldX: laneX * W * planetHorizon / F,
         worldY: laneY * H * planetHorizon / F,
         worldZ,
-        r: isPortrait ? (techTeamMode ? 240 : 215) : (techTeamMode ? 310 : 150),
+        r: isPortrait ? (techTeamMode ? 240 : 215) : (techTeamMode ? 310 : 175),
         color: planetColorBySection[cIdx],
         spin: (slot % 2 === 0 ? 1 : -1) * (0.14 + rnd() * 0.08),
         phase: rnd() * TAU,
@@ -523,8 +531,8 @@ const TEAM_MEMBERS = [
     const localTravel = wrap(travelPos, storyCycle);
     const restZ = 1800;
     const baseR = isPortrait
-      ? clamp(Math.min(W, H) * 0.50, 145, 220)
-      : clamp(Math.min(W, H) * 0.36, 120, 180);
+      ? clamp(Math.min(W, H) * 0.54, 155, 235)
+      : clamp(Math.min(W, H) * 0.38, 128, 190);
 
     for (let slot = 0; slot < storyTimeline.length; slot++) {
       const o = mobileOrbitalCells.get(slot);
@@ -545,8 +553,8 @@ const TEAM_MEMBERS = [
       if (isPortrait && (slot === 4 || slot === 5)) opacity *= 0.65;
 
       const [rawX, rawY] = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
-      const laneX = isPortrait ? rawX * 0.22 : rawX;
-      const laneY = isPortrait ? 0.072 : rawY * 0.85;
+      const laneX = isPortrait ? rawX * 0.12 : rawX * 0.58;
+      const laneY = isPortrait ? ((slot === 4 || slot === 5) ? 0.105 : 0.045) : rawY * 0.75;
 
       o.worldX = laneX * W * restZ / F;
       o.worldY = laneY * H * restZ / F;
