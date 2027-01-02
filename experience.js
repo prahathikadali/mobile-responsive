@@ -536,33 +536,24 @@ const TEAM_MEMBERS = [
       if (d > storyCycle * 0.5) d -= storyCycle;
       if (d < -storyCycle * 0.5) d += storyCycle;
 
-      const fadeHalf = entry.span * 0.62;
-      const t = d / fadeHalf;
-      const opacity = smooth(-1.05, -0.40, t) * (1 - smooth(0.40, 1.05, t));
+      const fadeHalf = entry.span * 0.58;
+      const t = clamp(d / fadeHalf, -1.2, 1.2);
+      const opacity = smooth(-1.0, -0.32, t) * (1 - smooth(0.32, 1.0, t));
 
-      const defaultPos = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
-      const [rawX, rawY] = defaultPos;
-      const side = rawX >= 0 ? 1 : -1;
-
-      let baseX, baseY, arcX, arcY;
+      let baseX, baseY, glideY;
       if (isPortrait) {
         baseX = W * 0.5;
         baseY = H * ((slot === 4 || slot === 5) ? 0.725 : (slot === 1 || slot === 2) ? 0.71 : 0.64);
-        const clampedT = clamp(t, -1.15, 1.15);
-        arcX = side * Math.sin(clampedT * Math.PI * 0.5) * Math.min(W * 0.22, 84);
-        arcY = -(1 - Math.cos(clampedT * Math.PI * 0.5)) * Math.min(H * 0.035, 24);
+        glideY = -t * Math.min(H * 0.065, 42);
       } else {
-        baseX = W * 0.5 + rawX * 1.12 * W;
-        baseY = H * (0.50 + rawY * 1.05);
-        arcX = side * (t * t) * Math.min(W * 0.07, 72);
-        arcY = -t * Math.min(H * 0.16, 110);
+        const [rawX, rawY] = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
+        baseX = W * 0.5 + rawX * 1.05 * W;
+        baseY = H * (0.50 + rawY * 0.95);
+        glideY = -t * Math.min(H * 0.10, 56);
       }
 
-      const idleX = reduced ? 0 : Math.sin(time * 0.42 + slot * 1.7) * 5 - mx * 6;
-      const idleY = reduced ? 0 : Math.cos(time * 0.34 + slot * 1.3) * 4 - my * 4;
-
-      o.screenX = baseX + arcX + idleX;
-      o.screenY = baseY + arcY + idleY;
+      o.screenX = baseX;
+      o.screenY = baseY + glideY;
       o.r = targetR;
       o.opacity = opacity;
     }
@@ -1062,12 +1053,10 @@ const TEAM_MEMBERS = [
         const prevT = b.lastTime >= 0 ? b.lastTime : time;
         const stepDt = clamp(time - prevT, 0, 0.1);
         b.lastTime = time;
-        const safeVel = Number.isFinite(velocity) ? velocity : 0;
-        const torque = reduced ? 0 : clamp(safeVel * 0.00022, -0.45, 0.45);
         const curSpin = Number.isFinite(o.spinAngle) ? o.spinAngle : o.phase;
         const curCloud = Number.isFinite(o.cloudAngle) ? o.cloudAngle : (o.phase + 0.17 * TAU);
-        o.spinAngle = curSpin + stepDt * ((reduced ? 0 : o.spin) + torque);
-        o.cloudAngle = curCloud + stepDt * ((reduced ? 0 : o.spin * 1.65) + torque * 1.25);
+        o.spinAngle = curSpin + stepDt * (reduced ? 0 : o.spin * 0.85);
+        o.cloudAngle = curCloud + stepDt * (reduced ? 0 : o.spin * 1.35);
         spinFrac = wrap(o.spinAngle / TAU, 1);
         cloudFrac = wrap(o.cloudAngle / TAU, 1);
       } else {
@@ -1264,11 +1253,10 @@ const TEAM_MEMBERS = [
         }
       } else {
         const virtualZ = 1400;
-        const eyeParallax = eyeCamShift * (isPortrait ? 0.35 : 0.65);
         const centerShift = eyeCenterX - W * 0.5;
         for (const o of objects) {
           if (!o.isMobileOrbital || o.opacity <= 0.015 || o.r < 0.35) continue;
-          const cx = o.screenX + centerShift - eyeParallax;
+          const cx = o.screenX + centerShift;
           const cy = o.screenY;
           const p = [cx, cy, o.r / 150, virtualZ, virtualZ];
           if (visible(p, o.r * 1.85, viewX, viewX + viewW)) draw.push([o, p, o.r]);
@@ -1831,9 +1819,9 @@ const TEAM_MEMBERS = [
         }
       }
     }
-    if (mobile && !reduced) {
-      tx = Math.sin(time * 0.35) * 0.16;
-      ty = Math.cos(time * 0.27) * 0.12;
+    if (mobile && touch === null) {
+      tx = 0;
+      ty = 0;
     }
     const sm = 1 - Math.exp(-dt * (mobile ? 8.2 : 10));
     mx += (tx - mx) * sm;
