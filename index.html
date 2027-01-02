@@ -30,7 +30,7 @@
     href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:ital,wght@0,500;1,500;1,600&display=swap"
     rel="stylesheet" />
   <title>MISSION AIRA A27 · Aditya RoboVerse 2K27</title>
-  <link rel="stylesheet" href="./experience.css?v=30" />
+  <link rel="stylesheet" href="./experience.css?v=31" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script type="importmap">
     {
@@ -851,7 +851,7 @@
   </div>
 
   <audio id="bgMusic" src="./assets/mission-theme.mp3" loop preload="auto" playsinline></audio>
-  <script type="module" src="./rocket-launch.js?v=12"></script>
+  <script type="module" src="./rocket-launch.js?v=13"></script>
   <script>
     (() => {
       function dismissPrelaunch(markDone) {
@@ -865,6 +865,104 @@
           window.__astral.resetFlight();
         }
       }
+      function runEmergency2DRocket() {
+        if (window.__rocketLaunchMounted || !document.documentElement.classList.contains('prelaunch-active')) return;
+        var overlay = document.getElementById('launchOverlay');
+        var canvas = document.getElementById('launchCanvas');
+        var ctx = canvas && canvas.getContext && canvas.getContext('2d');
+        if (!overlay || !canvas || !ctx) { dismissPrelaunch(false); return; }
+        window.__rocketLaunchMounted = true;
+        var orbitWrap = document.getElementById('missionOrbitLoaderWrap');
+        var kicker = document.getElementById('missionPromptKicker');
+        var title = document.getElementById('missionPromptTitle');
+        var sub = document.getElementById('missionPromptSub');
+        var actions = document.getElementById('missionPromptActions');
+        var yesBtn = document.getElementById('missionYesBtn');
+        var vrBtn = document.getElementById('missionVrBtn');
+        var noBtn = document.getElementById('missionNoBtn');
+        var prompt = document.getElementById('missionPrompt');
+        var bottom = document.getElementById('launchBottom');
+        var broadcast = document.getElementById('launchBroadcast');
+        var bigTimer = document.getElementById('launchBigTimer');
+        var dialogue = document.getElementById('launchDialogue');
+        if (orbitWrap) orbitWrap.hidden = true;
+        if (kicker) kicker.hidden = false;
+        if (title) { title.hidden = false; title.textContent = 'Ready to start the mission?'; }
+        if (sub) sub.hidden = true;
+        if (actions) actions.hidden = false;
+        if (vrBtn) vrBtn.hidden = true;
+        var phase = 'awaiting', t = 0, prev = performance.now(), puffs = [], raf = 0, done = false;
+        var w = 320, h = 480;
+        function fit() {
+          w = Math.max(window.innerWidth || 0, canvas.clientWidth || 0, 320);
+          h = Math.max(window.innerHeight || 0, canvas.clientHeight || 0, 480);
+          var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        fit();
+        window.addEventListener('resize', fit);
+        var stars = [];
+        for (var i = 0; i < 80; i++) stars.push({ x: Math.random(), y: Math.random() * 0.85, r: 0.7 + Math.random() * 1.4, a: 0.4 + Math.random() * 0.6 });
+        if (yesBtn) yesBtn.addEventListener('click', function () {
+          if (done || phase === 'seq') return;
+          phase = 'seq'; t = 0;
+          if (prompt) prompt.hidden = true;
+          if (bottom) bottom.hidden = false;
+          if (broadcast) broadcast.hidden = false;
+          overlay.classList.add('is-broadcasting');
+          if (window.__missionAudio && !window.__missionAudio.muted) window.__missionAudio.start({ silent: true, fromUserGesture: true });
+        });
+        if (noBtn) noBtn.addEventListener('click', function () {
+          if (sub) { sub.hidden = false; sub.textContent = 'Standing by — tap YES whenever you are ready to launch.'; }
+        });
+        if (skipBtn) skipBtn.addEventListener('click', function () { done = true; cancelAnimationFrame(raf); dismissPrelaunch(true); });
+        function tick(now) {
+          if (done) return;
+          var dt = Math.min(0.05, Math.max(0.001, (now - prev) / 1000));
+          prev = now;
+          var sky = ctx.createLinearGradient(0, 0, 0, h);
+          sky.addColorStop(0, '#03050b'); sky.addColorStop(0.7, '#081326'); sky.addColorStop(1, '#102542');
+          ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+          for (var i = 0; i < stars.length; i++) {
+            var s = stars[i]; ctx.fillStyle = 'rgba(241,245,249,' + s.a + ')'; ctx.fillRect(s.x * w, s.y * h, s.r, s.r);
+          }
+          var gY = h * 0.82; ctx.fillStyle = '#070a12'; ctx.fillRect(0, gY, w, h - gY);
+          var lift = 0;
+          if (phase === 'seq') {
+            t += dt;
+            if (t < 5) {
+              if (bigTimer) bigTimer.textContent = 'T-minus ' + Math.max(1, Math.ceil(5 - t));
+              if (dialogue) dialogue.textContent = 'All systems go on Launch Pad A27.';
+            } else {
+              if (bigTimer) bigTimer.textContent = 'Liftoff · T+0';
+              if (dialogue) dialogue.textContent = 'We have liftoff! Vehicle has cleared Launch Pad A27.';
+              var p = Math.min(1, (t - 5) / 7);
+              lift = Math.pow(p, 2.2) * (h * 0.95);
+              for (var k = 0; k < 2; k++) puffs.push({ x: w * 0.5 + (Math.random() - 0.5) * 24, y: gY - lift + 6, vx: (Math.random() - 0.5) * 80, vy: 25 + Math.random() * 50, r: 10 + Math.random() * 12, l: 1 });
+              if (p >= 1) { done = true; dismissPrelaunch(true); return; }
+            }
+          }
+          var cx = w * 0.5, rH = Math.min(150, h * 0.24), ry = gY - lift;
+          ctx.strokeStyle = '#334155'; ctx.lineWidth = 3; ctx.strokeRect(cx - 42, gY - rH * 1.05, 18, rH * 1.05);
+          for (var i = puffs.length - 1; i >= 0; i--) {
+            var pf = puffs[i]; pf.x += pf.vx * dt; pf.y = Math.min(gY, pf.y + pf.vy * dt); pf.r += 24 * dt; pf.l -= dt * 0.9;
+            if (pf.l <= 0) { puffs.splice(i, 1); continue; }
+            ctx.fillStyle = 'rgba(226,232,240,' + (pf.l * 0.35) + ')'; ctx.beginPath(); ctx.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2); ctx.fill();
+          }
+          if (phase === 'seq' && t >= 5) {
+            var gr = ctx.createLinearGradient(cx, ry, cx, ry + 70);
+            gr.addColorStop(0, '#fffbeb'); gr.addColorStop(0.4, '#fb923c'); gr.addColorStop(1, 'rgba(239,68,68,0)');
+            ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(cx - 12, ry); ctx.lineTo(cx + 12, ry); ctx.lineTo(cx, ry + 70 + Math.random() * 16); ctx.closePath(); ctx.fill();
+          }
+          ctx.fillStyle = '#d96b27'; ctx.fillRect(cx - 8, ry - rH * 0.65, 16, rH * 0.65);
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(cx - 15, ry - rH * 0.56, 6, rH * 0.56); ctx.fillRect(cx + 9, ry - rH * 0.56, 6, rH * 0.56);
+          ctx.beginPath(); ctx.moveTo(cx - 8, ry - rH * 0.65); ctx.lineTo(cx + 8, ry - rH * 0.65); ctx.lineTo(cx, ry - rH); ctx.closePath(); ctx.fill();
+          raf = requestAnimationFrame(tick);
+        }
+        raf = requestAnimationFrame(tick);
+      }
       if (document.documentElement.classList.contains('skip-prelaunch')) {
         dismissPrelaunch(false);
       }
@@ -875,11 +973,11 @@
         });
       }
       setTimeout(function () {
-        if (!window.__rocketLaunchMounted) dismissPrelaunch(false);
-      }, 18000);
+        if (!window.__rocketLaunchMounted) runEmergency2DRocket();
+      }, 3000);
     })();
   </script>
-  <script src="./experience.js?v=45"></script>
+  <script src="./experience.js?v=46"></script>
 </body>
 
 </html>

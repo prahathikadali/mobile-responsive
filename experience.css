@@ -858,9 +858,10 @@ nav .scramble-glyph.scrambling {
   text-align: left;
   transform-style: preserve-3d;
   transform-origin: center center;
-  transform: translate3d(0, -50%, 0px);
+  transform: translate3d(0, -50%, var(--story-z));
   visibility: hidden;
   pointer-events: none;
+  will-change: transform;
 }
 
 .hero.visible {
@@ -873,7 +874,7 @@ nav .scramble-glyph.scrambling {
   left: auto;
   right: var(--right-story-inset);
   text-align: right;
-  width: min(920px, calc(100vw - var(--right-story-inset) - 8vw));
+  width: min(740px, calc(100vw - var(--right-story-inset) - 12vw));
 }
 
 .hero[data-side="high-left"] {
@@ -897,7 +898,7 @@ nav .scramble-glyph.scrambling {
   right: auto;
   top: 47.5%;
   text-align: center;
-  transform: translate3d(-50%, -50%, 0px);
+  transform: translate3d(-50%, -50%, var(--story-z));
 }
 
 .hero .eyebrow {
@@ -907,9 +908,10 @@ nav .scramble-glyph.scrambling {
   letter-spacing: .28em;
   text-transform: uppercase;
   color: var(--accent);
-  transform: none;
+  transform: translateZ(-80px);
   opacity: var(--eyebrow-alpha);
-  filter: none;
+  filter: var(--eyebrow-filter);
+  will-change: transform, opacity, filter;
 }
 
 .hero .eyebrow .eyebrow-main {
@@ -933,20 +935,17 @@ nav .scramble-glyph.scrambling {
   font-family: 'Gear8', 'Unbounded', sans-serif;
   font-weight: 700;
   font-style: normal;
-  font-size: clamp(30px, 4.6vw, 76px);
+  font-size: clamp(32px, 5.8vw, 88px);
   line-height: 1.02;
-  letter-spacing: .075em;
+  letter-spacing: calc(.075em + var(--story-spread));
   text-transform: uppercase;
   color: #F4F4F5;
   margin: 0;
   text-shadow: 0 4px 32px rgba(3, 5, 12, .78);
-  transform: none;
+  transform: translateZ(0px);
   opacity: var(--story-alpha);
-  filter: none;
-}
-
-.hero[data-side="center"] #storyTitle {
-  font-size: clamp(34px, 5.8vw, 88px);
+  filter: var(--title-filter);
+  will-change: transform, opacity, filter;
 }
 
 .hero h1 .story-line {
@@ -971,9 +970,10 @@ nav .scramble-glyph.scrambling {
   text-transform: uppercase;
   color: rgba(244, 239, 233, .92);
   text-align: left;
-  transform: none;
+  transform: translateZ(20px);
   opacity: var(--support-alpha);
-  filter: none;
+  filter: var(--support-filter);
+  will-change: transform, opacity, filter;
   text-shadow: 0 2px 15px #03050caa;
 }
 
@@ -1027,9 +1027,10 @@ nav .scramble-glyph.scrambling {
 /* Rich Story Panel Extra (Section 05 Prize Breakdown & Section 06 Contact Directory) */
 .story-panel-extra {
   margin-top: 16px;
-  transform: none;
+  transform: translateZ(10px);
   opacity: var(--support-alpha);
-  filter: none;
+  filter: var(--support-filter);
+  will-change: transform, opacity, filter;
   pointer-events: none;
 }
 
@@ -1192,9 +1193,10 @@ nav .scramble-glyph.scrambling {
   gap: 10px;
   margin-top: 22px;
   pointer-events: none;
-  transform: none;
+  transform: translateZ(30px);
   opacity: var(--support-alpha);
-  filter: none;
+  filter: var(--support-filter);
+  will-change: transform, opacity, filter;
 }
 
 .hero.visible.interactive .story-actions {
@@ -1263,7 +1265,7 @@ html.tech-team-active .hero #storyTitle {
 html.tech-team-active .hero[data-side="center"] {
   top: 60%;
   width: min(820px, 84vw);
-  transform: translate3d(-50%, 0, 0px);
+  transform: translate3d(-50%, 0, var(--story-z));
 }
 
 .story-pill {
@@ -3988,6 +3990,8 @@ html.comet-active #cometCursor {
   body {
     background: #080A0F;
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   .ui {
@@ -4133,42 +4137,46 @@ html.comet-active #cometCursor {
     left: 44px;
     right: 44px;
     width: auto;
-    top: 34%;
+    top: 31%;
     text-align: center;
     transform: translate3d(0, -50%, 0px);
     transform-origin: center center;
-    max-height: calc(100dvh - var(--frame-top) - 108px);
+    max-height: none;
+    overflow: visible;
   }
 
   .ui .hero[data-side="center"] {
     top: 36%;
   }
 
-  .ui .hero.has-panel-extra {
-    top: calc(var(--frame-top) + 6px);
+  .ui .hero.has-panel-extra,
+  .ui .hero[data-side].has-panel-extra {
+    top: calc(var(--frame-top) + 8px);
     left: 42px;
     right: 44px;
     width: auto;
     transform: translate3d(0, 0, 0px);
     transform-origin: center top;
     max-height: none;
+    overflow: visible;
   }
 
   .ui .hero.has-panel-extra #storyTitle {
     font-size: clamp(16px, 4.5vw, 26px);
-    line-height: 1.06;
+    line-height: 1.08;
   }
 
   .ui .hero.has-panel-extra .eyebrow {
-    font-size: clamp(8.5px, 2.25vw, 10px);
-    letter-spacing: .15em;
-    margin-bottom: 3px;
+    font-size: clamp(9px, 2.4vw, 10.5px);
+    letter-spacing: .16em;
+    line-height: 1.4;
+    margin-bottom: 8px;
   }
 
   .ui .hero.has-panel-extra .story-support.telemetry {
-    margin-top: 4px;
-    font-size: clamp(9px, 2.35vw, 11px);
-    line-height: 1.3;
+    margin-top: 6px;
+    font-size: clamp(9.5px, 2.5vw, 11px);
+    line-height: 1.35;
     max-width: 34ch;
     text-wrap: balance;
   }
@@ -4180,29 +4188,32 @@ html.comet-active #cometCursor {
     right: 44px;
     width: auto;
     max-height: calc(100dvh - 53% - 105px);
-    transform: translate3d(0, 0, var(--story-z, 0px));
+    transform: translate3d(0, 0, 0px);
     transform-origin: center top;
   }
 
   .hero .eyebrow,
+  .hero #storyTitle,
   .hero .story-support.telemetry,
   .hero .story-panel-extra,
   .hero .story-actions {
     transform: translateZ(0px);
+    filter: none !important;
+    will-change: opacity;
   }
 
   .hero .eyebrow {
-    font-size: clamp(9.5px, 2.7vw, 11px);
-    letter-spacing: .2em;
-    line-height: 1.35;
-    margin: 0 0 6px;
+    font-size: clamp(9.5px, 2.65vw, 11px);
+    letter-spacing: .19em;
+    line-height: 1.4;
+    margin: 0 0 11px;
     color: var(--gold);
   }
 
   .hero .eyebrow .eyebrow-sub {
     font-size: clamp(11px, 3.2vw, 13.5px);
     letter-spacing: .28em;
-    margin-top: 4px;
+    margin-top: 5px;
   }
 
   .hero h1 .story-line {
@@ -4211,8 +4222,8 @@ html.comet-active #cometCursor {
   }
 
   .hero.mobile-single-line #storyTitle {
-    font-size: clamp(14px, 4.3vw, 28px);
-    line-height: 1.08;
+    font-size: clamp(16px, 5.1vw, 30px);
+    line-height: 1.1;
     letter-spacing: .025em;
     white-space: nowrap;
   }
@@ -4227,18 +4238,18 @@ html.comet-active #cometCursor {
   }
 
   .ui .hero.has-panel-extra.mobile-single-line #storyTitle {
-    font-size: clamp(14px, 4.15vw, 25px);
-    line-height: 1.08;
+    font-size: clamp(13.5px, 4.15vw, 24px);
+    line-height: 1.1;
   }
 
   .hero #storyTitle {
-    font-size: clamp(22px, 6.8vw, 40px);
-    line-height: 1.05;
-    letter-spacing: calc(.04em + var(--story-spread));
+    font-size: clamp(20px, 6.2vw, 36px);
+    line-height: 1.06;
+    letter-spacing: .04em;
   }
 
   .hero[data-side="center"] #storyTitle {
-    font-size: clamp(28px, 9.2vw, 52px);
+    font-size: clamp(26px, 8.6vw, 48px);
     line-height: 1.0;
   }
 
@@ -4249,12 +4260,12 @@ html.comet-active #cometCursor {
 
   .hero[data-side] .story-support.telemetry {
     width: 100%;
-    margin: 10px auto 0;
+    margin: 8px auto 0;
     text-align: center;
     justify-content: center;
     flex-direction: column;
-    font-size: clamp(11.5px, 3.1vw, 13.5px);
-    line-height: 1.48;
+    font-size: clamp(11px, 3vw, 13px);
+    line-height: 1.45;
   }
 
   .hero[data-side="center"] .story-support.telemetry {
@@ -4366,8 +4377,7 @@ html.comet-active #cometCursor {
   }
 
   .controls span {
-    font-size: 8.5px;
-    letter-spacing: .16em;
+    display: none;
   }
 
   .footer-credit {
@@ -4391,6 +4401,9 @@ html.comet-active #cometCursor {
   .story-prize-grid,
   .story-dir-grid {
     grid-template-columns: 1fr;
+    width: 100%;
+    max-width: 100%;
+    margin-inline: auto;
   }
 
   .briefing-trophy {
@@ -4402,8 +4415,8 @@ html.comet-active #cometCursor {
   }
 
   .story-panel-extra {
-    max-height: none;
-    overflow: visible;
+    max-height: none !important;
+    overflow: visible !important;
     touch-action: none;
     pointer-events: auto;
     margin-top: 8px;
@@ -5147,14 +5160,15 @@ body {
   .ui .hero,
   .ui .hero[data-side],
   .ui .hero[data-side="center"] {
-    top: 33%;
+    top: 30%;
     left: 44px;
     right: 44px;
     width: auto;
     transform: translate3d(0, -50%, 0px);
   }
 
-  .ui .hero.has-panel-extra {
+  .ui .hero.has-panel-extra,
+  .ui .hero[data-side].has-panel-extra {
     top: calc(var(--frame-top) + 4px);
     left: 42px;
     right: 44px;
@@ -5164,13 +5178,17 @@ body {
   }
 
   .ui .hero.has-panel-extra #storyTitle {
-    font-size: clamp(15px, 4.3vw, 24px);
+    font-size: clamp(14.5px, 4.3vw, 24px);
+  }
+
+  .ui .hero.has-panel-extra.mobile-single-line #storyTitle {
+    font-size: clamp(13px, 4vw, 22px);
   }
 
   .story-panel-extra {
-    max-height: none;
-    overflow: visible;
-    margin-top: 5px;
+    max-height: none !important;
+    overflow: visible !important;
+    margin-top: 6px;
   }
 
   .story-prize-grid,

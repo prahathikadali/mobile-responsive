@@ -162,8 +162,9 @@ const TEAM_MEMBERS = [
   const ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
   if (!ctx) return;
 
-  let mobile = matchMedia('(max-width:768px)').matches ||
-    (matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches && innerWidth <= 960);
+  let mobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '') ||
+    matchMedia('(max-width:768px)').matches ||
+    (matchMedia('(pointer:coarse)').matches && innerWidth <= 1040);
   let isPortrait = innerWidth < innerHeight && innerWidth <= 1040;
   const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const TAU = Math.PI * 2;
@@ -309,7 +310,8 @@ const TEAM_MEMBERS = [
     if (touch !== null && W && Math.abs(nextW - W) < 4) return;
     W = nextW;
     H = nextH;
-    mobile = W <= 768 || (matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches && W <= 960);
+    mobile = W <= 768 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '') ||
+      (matchMedia('(pointer:coarse)').matches && W <= 1040);
     isPortrait = W < H && W <= 1040;
     D = Math.min(devicePixelRatio || 1, mobile ? 1.25 : 1.65, Math.sqrt((mobile ? 550000 : 4000000) / (W * H)));
     F = isPortrait ? Math.min(H * 0.84, W * 1.45) : (W <= 1040 ? H * 0.86 : H * 0.91);
@@ -324,13 +326,13 @@ const TEAM_MEMBERS = [
       } else {
         for (const o of objects) {
           if (o.isMobileOrbital) continue;
-          const defaultPos = laptopPlanetBySection[wrap(o.id, laptopPlanetBySection.length)];
+          const defaultPos = planetPositionBySection[wrap(o.id, planetPositionBySection.length)];
           const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[o.id]?.pos) ? TEAM_MEMBERS[o.id].pos : defaultPos;
           const laneX = isPortrait ? 0 : rawX;
           const laneY = isPortrait ? (techTeamMode ? 0 : 0.06) : rawY;
           o.worldX = laneX * W * planetHorizon / F;
           o.worldY = laneY * H * planetHorizon / F;
-          o.r = isPortrait ? (techTeamMode ? 240 : 215) : (techTeamMode ? 310 : 175);
+          o.r = isPortrait ? (techTeamMode ? 240 : 215) : (techTeamMode ? 310 : 150);
         }
       }
     }
@@ -400,14 +402,6 @@ const TEAM_MEMBERS = [
     [0.24, -0.10],  // 05: Right (text Center)
     [-0.24, 0.02],  // 06: Left  (text Right)
   ];
-  const laptopPlanetBySection = [
-    [0.185, 0.01],   // 01: Right of centered AIRA A27
-    [-0.140, -0.04], // 02: Left of COMET CHASE
-    [0.140, 0.04],   // 03: Right of GALACTIC GOAL
-    [-0.145, 0.00],  // 04: Left of BUILT BY MAKERS
-    [0.165, -0.04],  // 05: Right of PERKS & STAY
-    [-0.160, 0.01],  // 06: Left of YOUR BOT OUR ARENA contact cards
-  ];
   let currentPlanetSection = 0, currentPlanetCycle = 0;
   let techTeamMode = false;
   let teamZAnim = { slot: 0, zPos: 0, scale: 1, alpha: 1, blur: 0 };
@@ -443,7 +437,7 @@ const TEAM_MEMBERS = [
     const section = storyTimeline[slot];
     const sectionCenterTravel = cycle * storyCycle + section.start + section.holdSpan / 2;
     const worldZ = sectionCenterTravel + planetHorizon - section.holdSpan / 2;
-    const defaultPos = laptopPlanetBySection[wrap(slot, laptopPlanetBySection.length)];
+    const defaultPos = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
     const [rawX, rawY] = (techTeamMode && TEAM_MEMBERS[slot]?.pos) ? TEAM_MEMBERS[slot].pos : defaultPos;
     const laneX = isPortrait ? 0 : rawX;
     const laneY = isPortrait ? (techTeamMode ? 0 : 0.06) : rawY;
@@ -454,7 +448,7 @@ const TEAM_MEMBERS = [
         worldX: laneX * W * planetHorizon / F,
         worldY: laneY * H * planetHorizon / F,
         worldZ,
-        r: isPortrait ? (techTeamMode ? 240 : 215) : (techTeamMode ? 310 : 175),
+        r: isPortrait ? (techTeamMode ? 240 : 215) : (techTeamMode ? 310 : 150),
         color: planetColorBySection[cIdx],
         spin: (slot % 2 === 0 ? 1 : -1) * (0.14 + rnd() * 0.08),
         phase: rnd() * TAU,
@@ -529,10 +523,9 @@ const TEAM_MEMBERS = [
     }
 
     const localTravel = wrap(travelPos, storyCycle);
-    const restZ = 1800;
-    const baseR = isPortrait
-      ? clamp(Math.min(W, H) * 0.46, 136, 200)
-      : clamp(Math.min(W, H) * 0.36, 124, 182);
+    const targetR = isPortrait
+      ? clamp(Math.min(W * 0.175, H * 0.112), 50, 82)
+      : clamp(Math.min(W * 0.15, H * 0.21), 58, 108);
 
     for (let slot = 0; slot < storyTimeline.length; slot++) {
       const o = mobileOrbitalCells.get(slot);
@@ -543,22 +536,34 @@ const TEAM_MEMBERS = [
       if (d > storyCycle * 0.5) d -= storyCycle;
       if (d < -storyCycle * 0.5) d += storyCycle;
 
-      const dz = restZ - d * 0.62;
-      if (dz < 720 || dz > 2760) {
-        o.opacity = 0;
-        continue;
+      const fadeHalf = entry.span * 0.62;
+      const t = d / fadeHalf;
+      const opacity = smooth(-1.05, -0.40, t) * (1 - smooth(0.40, 1.05, t));
+
+      const defaultPos = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
+      const [rawX, rawY] = defaultPos;
+      const side = rawX >= 0 ? 1 : -1;
+
+      let baseX, baseY, arcX, arcY;
+      if (isPortrait) {
+        baseX = W * 0.5;
+        baseY = H * ((slot === 4 || slot === 5) ? 0.725 : (slot === 1 || slot === 2) ? 0.71 : 0.64);
+        const clampedT = clamp(t, -1.15, 1.15);
+        arcX = side * Math.sin(clampedT * Math.PI * 0.5) * Math.min(W * 0.22, 84);
+        arcY = -(1 - Math.cos(clampedT * Math.PI * 0.5)) * Math.min(H * 0.035, 24);
+      } else {
+        baseX = W * 0.5 + rawX * 1.12 * W;
+        baseY = H * (0.50 + rawY * 1.05);
+        arcX = side * (t * t) * Math.min(W * 0.07, 72);
+        arcY = -t * Math.min(H * 0.16, 110);
       }
 
-      const opacity = smooth(2720, 2180, dz) * smooth(760, 1260, dz);
+      const idleX = reduced ? 0 : Math.sin(time * 0.42 + slot * 1.7) * 5 - mx * 6;
+      const idleY = reduced ? 0 : Math.cos(time * 0.34 + slot * 1.3) * 4 - my * 4;
 
-      const [rawX, rawY] = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
-      const laneX = isPortrait ? rawX * 0.08 : rawX * 0.58;
-      const laneY = isPortrait ? ((slot === 4 || slot === 5) ? 0.175 : 0.115) : rawY * 0.75;
-
-      o.worldX = laneX * W * restZ / F;
-      o.worldY = laneY * H * restZ / F;
-      o.worldZ = travelPos + dz;
-      o.r = baseR;
+      o.screenX = baseX + arcX + idleX;
+      o.screenY = baseY + arcY + idleY;
+      o.r = targetR;
       o.opacity = opacity;
     }
   }
@@ -882,7 +887,7 @@ const TEAM_MEMBERS = [
     const iw = (portrait?.ready && portrait.img) ? (portrait.img.naturalWidth || portrait.img.width || 3) : 3;
     const ih = (portrait?.ready && portrait.img) ? (portrait.img.naturalHeight || portrait.img.height || 4) : 4;
     const baseH = isPortrait ? Math.min(H * 0.22, W * 0.48) : Math.min(H * 0.38, 340);
-    const zScale = clamp(teamZAnim.scale || 1, 0.28, 6.5);
+    const zScale = mobile ? 1 : clamp(teamZAnim.scale || 1, 0.28, 6.5);
     const dh = baseH * zScale;
     const dw = dh * (iw / Math.max(1, ih));
     const x = cx - dw * 0.5;
@@ -1258,13 +1263,15 @@ const TEAM_MEMBERS = [
           if (r >= 0.35 && visible(p, r * 1.2, viewX, viewX + viewW)) draw.push([o, p, r]);
         }
       } else {
-        const rMax = isPortrait ? Math.min(W * 0.38, H * 0.21) : H * 0.33;
+        const virtualZ = 1400;
+        const eyeParallax = eyeCamShift * (isPortrait ? 0.35 : 0.65);
+        const centerShift = eyeCenterX - W * 0.5;
         for (const o of objects) {
-          if (!o.isMobileOrbital || o.opacity <= 0.01) continue;
-          const p = project(o.worldX, o.worldY, o.worldZ, planetHorizon, eyeCamShift, eyeCenterX);
-          if (!p) continue;
-          const r = Math.min(rMax, o.r * p[2]);
-          if (r >= 0.35 && visible(p, r * 1.85, viewX, viewX + viewW)) draw.push([o, p, r]);
+          if (!o.isMobileOrbital || o.opacity <= 0.015 || o.r < 0.35) continue;
+          const cx = o.screenX + centerShift - eyeParallax;
+          const cy = o.screenY;
+          const p = [cx, cy, o.r / 150, virtualZ, virtualZ];
+          if (visible(p, o.r * 1.85, viewX, viewX + viewW)) draw.push([o, p, o.r]);
         }
       }
     }
@@ -1664,24 +1671,37 @@ const TEAM_MEMBERS = [
     const u = clamp(phase / entry.span, 0, 1);
     const transition = smooth(0.70, 1.00, u);
 
-    // Static, stable HUD presentation (zero Z-axis zoom in/out, letter spread, or blur)
-    const zPos = 0;
-    const spread = 0;
+    // Static on mobile (zero Z-axis zoom in/out), default 3D Z-axis fly-through on laptop/desktop
+    const zPos = (mobile || reduced) ? 0 : (760 - 2110 * Math.pow(1 - u, 2.345));
+    const spread = (mobile || reduced) ? 0 : (u > 0.55 ? Math.pow((u - 0.55) / 0.45, 1.8) * 0.28 : 0);
 
-    const focusBlur = () => 0;
-    const toFilter = () => 'none';
+    const maxFarBlur = 12;
+    const maxNearBlur = 13;
+    const focusBlur = (lu) => {
+      if (mobile || reduced) return 0;
+      if (lu < 0.24) return Math.pow((0.24 - lu) / 0.24, 1.45) * maxFarBlur;
+      if (lu > 0.56) return Math.pow((lu - 0.56) / 0.44, 1.4) * maxNearBlur;
+      return 0;
+    };
+    const toFilter = (px) => ((mobile || px <= 0.15) ? 'none' : `blur(${px.toFixed(2)}px)`);
 
-    const uEyebrow = clamp(u - 0.025, 0, 1);
-    const uSupport = clamp(u + 0.025, 0, 1);
-    const a = smooth(0.00, 0.14, u) * (1 - smooth(0.74, 0.98, u));
-    const aEyebrow = smooth(0.02, 0.16, uEyebrow) * (1 - smooth(0.74, 0.98, uEyebrow));
-    const aSupport = smooth(0.00, 0.14, uSupport) * (1 - smooth(0.70, 0.96, uSupport));
+    const uEyebrow = clamp(u - (mobile ? 0.025 : 0.045), 0, 1);
+    const uSupport = clamp(u + (mobile ? 0.025 : 0.045), 0, 1);
+    const a = mobile
+      ? smooth(0.00, 0.14, u) * (1 - smooth(0.74, 0.98, u))
+      : smooth(0.00, 0.18, u) * (1 - smooth(0.68, 0.97, u));
+    const aEyebrow = mobile
+      ? smooth(0.02, 0.16, uEyebrow) * (1 - smooth(0.74, 0.98, uEyebrow))
+      : smooth(0.02, 0.22, uEyebrow) * (1 - smooth(0.70, 0.99, uEyebrow));
+    const aSupport = mobile
+      ? smooth(0.00, 0.14, uSupport) * (1 - smooth(0.70, 0.96, uSupport))
+      : smooth(0.00, 0.16, uSupport) * (1 - smooth(0.62, 0.92, uSupport));
     teamZAnim = {
       slot,
-      zPos: 0,
-      scale: 1,
+      zPos,
+      scale: mobile ? 1 : (900 / Math.max(70, 900 - zPos)),
       alpha: a,
-      blur: 0,
+      blur: focusBlur(u),
     };
 
     currentPlanetSection = slot;
@@ -1765,7 +1785,7 @@ const TEAM_MEMBERS = [
       story.classList.toggle('visible', vis);
       story.setAttribute('aria-hidden', String(!vis));
     }
-    const inter = a > 0.45;
+    const inter = mobile ? (a > 0.45) : (a > 0.45 && zPos >= -350 && zPos <= 480);
     if (inter !== lastInteractive) {
       lastInteractive = inter;
       story.classList.toggle('interactive', inter);
@@ -1915,8 +1935,9 @@ const TEAM_MEMBERS = [
   let fullscreenAttempted = false;
   let userExitedFullscreen = false;
   function tryEnterFullscreen() {
-    const isTouchDevice = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
-    if (mobile || isTouchDevice || window.innerWidth <= 960 || matchMedia('(max-width:768px)').matches || userExitedFullscreen || document.fullscreenElement) return;
+    const isMobileOrTouchUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+    const isTouchPrimary = matchMedia('(pointer:coarse)').matches || matchMedia('(hover:none)').matches;
+    if (mobile || isMobileOrTouchUA || isTouchPrimary || window.innerWidth <= 1040 || matchMedia('(max-width:768px)').matches || userExitedFullscreen || document.fullscreenElement) return;
     const el = document.documentElement;
     if (el && typeof el.requestFullscreen === 'function') {
       fullscreenAttempted = true;

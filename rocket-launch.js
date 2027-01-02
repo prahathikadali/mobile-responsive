@@ -12,9 +12,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     const forceLaunch = new URLSearchParams(location.search).get('launch') === '1';
     returningVisit = !forceLaunch && sessionStorage.getItem('aira27_launch_done') === '1';
   } catch { }
-  if (!overlay || !canvas || returningVisit) {
-    document.documentElement.classList.remove('prelaunch-active');
-    if (overlay) overlay.hidden = true;
+  if (!overlay || !canvas || returningVisit || window.__rocketLaunchMounted) {
+    if (!window.__rocketLaunchMounted) {
+      document.documentElement.classList.remove('prelaunch-active');
+      if (overlay) overlay.hidden = true;
+    }
     return;
   }
 
@@ -50,7 +52,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
   const checkPills = Array.from(document.querySelectorAll('#launchChecks .launch-check-pill'));
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let isMobile = window.innerWidth <= 768;
+  const uaMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+  let isMobile = uaMobile || window.innerWidth <= 768 ||
+    window.matchMedia('(pointer:coarse)').matches || window.matchMedia('(hover:none)').matches;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
   // First 10.0s: Launch-station dialogues, checks, audio & 10->1 big countdown BEFORE liftoff.
@@ -1599,8 +1603,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       }
     }
 
-    // Ensure every mobile/device sees the 3D rocket launch even if 15.6 MB GLB stalls on slow 3G/4G
-    const glbFallbackTimer = setTimeout(activateFallbackRocket, isMobile ? 7500 : 12000);
+    // Ensure every mobile/device sees the 3D rocket launch immediately without stalling on 15.6 MB GLB
+    const glbFallbackTimer = setTimeout(activateFallbackRocket, isMobile ? 1400 : 12000);
 
     const loader = new GLTFLoader();
     loader.load(
@@ -1952,8 +1956,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
         }
       }
 
-      // Enter fullscreen & start 100% audio directly on the user's click
-      window.__enterMissionFullscreen?.();
+      // Enter fullscreen on laptop/desktop only (never on mobile/touch) & start audio on user click
+      if (!isMobile) {
+        window.__enterMissionFullscreen?.();
+      }
       if (window.__missionAudio && !window.__missionAudio.muted) {
         window.__missionAudio.start?.({ silent: true, fromUserGesture: true });
       }
@@ -1997,7 +2003,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     });
 
     skipBtn?.addEventListener('click', () => {
-      window.__enterMissionFullscreen?.();
+      if (!isMobile) {
+        window.__enterMissionFullscreen?.();
+      }
       if (window.__missionAudio && !window.__missionAudio.muted) {
         window.__missionAudio.start?.({ silent: true, fromUserGesture: true });
       }
@@ -2010,7 +2018,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     }, { passive: true });
 
     window.addEventListener('resize', () => {
-      isMobile = window.innerWidth <= 768;
+      isMobile = uaMobile || window.innerWidth <= 768 ||
+        window.matchMedia('(pointer:coarse)').matches || window.matchMedia('(hover:none)').matches;
       if (!renderer || !camera || stopped) return;
       const w = window.innerWidth;
       const h = Math.max(window.innerHeight, 1);
@@ -2693,13 +2702,19 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       }
       } catch (err) {
         console.error('Launch frame error:', err);
-        finishLaunch(true, false);
+        if (renderer?.setAnimationLoop) renderer.setAnimationLoop(null);
+        stopped = true;
+        run2DFallbackLaunch();
       }
     }
 
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
-      finishLaunch(true, false);
+      if (finished) return;
+      stopped = true;
+      if (renderer?.setAnimationLoop) renderer.setAnimationLoop(null);
+      cancelAnimationFrame(rafId);
+      run2DFallbackLaunch();
     });
 
     renderer.setAnimationLoop(animate);
