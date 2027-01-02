@@ -970,7 +970,7 @@ nav .scramble-glyph.scrambling {
   text-transform: uppercase;
   color: rgba(244, 239, 233, .92);
   text-align: left;
-  transform: translateZ(20px);
+  transform: translateZ(65px);
   opacity: var(--support-alpha);
   filter: var(--support-filter);
   will-change: transform, opacity, filter;
@@ -1027,7 +1027,7 @@ nav .scramble-glyph.scrambling {
 /* Rich Story Panel Extra (Section 05 Prize Breakdown & Section 06 Contact Directory) */
 .story-panel-extra {
   margin-top: 16px;
-  transform: translateZ(10px);
+  transform: translateZ(85px);
   opacity: var(--support-alpha);
   filter: var(--support-filter);
   will-change: transform, opacity, filter;
@@ -1193,7 +1193,7 @@ nav .scramble-glyph.scrambling {
   gap: 10px;
   margin-top: 22px;
   pointer-events: none;
-  transform: translateZ(30px);
+  transform: translateZ(95px);
   opacity: var(--support-alpha);
   filter: var(--support-filter);
   will-change: transform, opacity, filter;
@@ -1260,12 +1260,6 @@ html.tech-team-active .hero .eyebrow {
 
 html.tech-team-active .hero #storyTitle {
   font-size: clamp(24px, 4.3vw, 64px);
-}
-
-html.tech-team-active .hero[data-side="center"] {
-  top: 60%;
-  width: min(820px, 84vw);
-  transform: translate3d(-50%, 0, var(--story-z));
 }
 
 .story-pill {
@@ -4258,11 +4252,12 @@ html.comet-active #cometCursor {
     line-height: 1.06;
   }
 
-  .hero[data-side] .story-support.telemetry {
+  .ui .hero[data-side] .story-support.telemetry {
     width: 100%;
     margin: 8px auto 0;
     text-align: center;
     justify-content: center;
+    align-items: center;
     flex-direction: column;
     font-size: clamp(11px, 3vw, 13px);
     line-height: 1.45;
@@ -4279,7 +4274,7 @@ html.comet-active #cometCursor {
     max-width: 36ch;
   }
 
-  .hero[data-side] .telemetry-copy {
+  .ui .hero[data-side] .telemetry-copy {
     align-items: center;
     text-align: center;
     gap: 3px;
@@ -4290,7 +4285,7 @@ html.comet-active #cometCursor {
     margin-bottom: 0;
   }
 
-  .hero[data-side] .story-actions {
+  .ui .hero[data-side] .story-actions {
     justify-content: center;
     margin-top: 12px;
     gap: 8px;
@@ -5600,7 +5595,7 @@ html.prelaunch-active #runtimeHint {
   background: #05060b;
   overflow: hidden;
   opacity: 1;
-  transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .launch-overlay.is-exiting {

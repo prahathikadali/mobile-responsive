@@ -147,7 +147,7 @@ const CONTACT_DIRECTORY = [
 const TEAM_MEMBERS = [
   { photo: './assets/tech%20team/veera.jpg.jpeg', heading: 'Tech Head', name: 'G Veerasai Naidu', role: 'Trainer in Artificial Intelligence & Robotics', group: '', tag: '' },
   { photo: './assets/tech%20team/N%20Likitha%20Jasmine.jpeg', heading: 'Tech Team', name: 'N Likhitha Jasmine', role: '', group: '', tag: '' },
-  { photo: './assets/tech%20team/D%20Srikari.jpeg', heading: 'Tech Team', name: 'D Srikari', role: '', group: '', tag: '' },
+  { photo: './assets/tech%20team/D%20Srikari.jpeg', heading: 'Tech Team', name: 'D Srikari', role: '', group: '', tag: '', pos: [0.17, -0.03] },
   { photo: './assets/tech%20team/K%20Prahathi.jpeg', heading: 'Tech Team', name: 'K Prahathi', role: '', group: '', tag: '' },
   { photo: './assets/tech%20team/Y%20Dinakar%20Naidu.jpg', heading: 'Tech Team', name: 'Y Dinakar Naidu', role: '', group: '', tag: '' }
 ];
@@ -887,13 +887,16 @@ const TEAM_MEMBERS = [
     if (alpha <= 0.01) return;
     const slot = wrap(teamZAnim.slot || 0, TEAM_MEMBERS.length);
     const portrait = teamPortraits[slot];
-    const cx = eyeCenterX - eyeCamShift * 14;
-    const cy = isPortrait ? (H * 0.34) : (H * 0.36);
+    const defaultPos = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
+    const [rawX, rawY] = TEAM_MEMBERS[slot]?.pos ? TEAM_MEMBERS[slot].pos : defaultPos;
+    const useMobileCenter = isPortrait || W <= 768;
+    const cx = useMobileCenter ? eyeCenterX : ((eyeCenterX + rawX * 1.536 * W) - eyeCamShift * 14);
+    const cy = useMobileCenter ? (H * 0.34) : (H * (0.5 + rawY * 1.536));
     const [ar, ag, ab] = planetColors[wrap(planetColorBySection[wrap(slot, planetColorBySection.length)], planetColors.length)].air;
 
     const iw = (portrait?.ready && portrait.img) ? (portrait.img.naturalWidth || portrait.img.width || 3) : 3;
     const ih = (portrait?.ready && portrait.img) ? (portrait.img.naturalHeight || portrait.img.height || 4) : 4;
-    const baseH = isPortrait ? Math.min(H * 0.22, W * 0.48) : Math.min(H * 0.38, 340);
+    const baseH = useMobileCenter ? Math.min(H * 0.22, W * 0.48) : Math.min(H * 0.44, 380);
     const zScale = mobile ? 1 : clamp(teamZAnim.scale || 1, 0.28, 6.5);
     const dh = baseH * zScale;
     const dw = dh * (iw / Math.max(1, ih));
@@ -1483,7 +1486,7 @@ const TEAM_MEMBERS = [
         short: `${String(idx + 1).padStart(2, '0')} · ${m.name || m.heading || 'Tech Team'}`,
         title: [String(mainTitle).trim().toUpperCase()],
         telemetry: [m.role || '', m.tag || ''],
-        side: 'center',
+        side: idx % 2 === 0 ? 'left' : 'right',
         span: 460,
         actions: [{ label: '← Back to Mission', primary: true, action: 'exitTeam' }],
       };
