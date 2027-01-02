@@ -4376,7 +4376,7 @@ html.comet-active #cometCursor {
     text-align: center;
   }
 
-  .controls span {
+  .controls>span {
     display: none;
   }
 

@@ -500,17 +500,36 @@ const TEAM_MEMBERS = [
     if (!mobile) {
       const p = currentPlanetSection;
       const cycle = currentPlanetCycle;
+      const activeKey = `${cycle}:${p}`;
       if (p !== lastPlanetCell || cycle !== lastPlanetCycle || (objects[0] && objects[0].isMobileOrbital)) {
         lastPlanetCell = p;
         lastPlanetCycle = cycle;
-        planetCells.clear();
-        planetCells.set(p, makeLaptopPlanet(p, cycle));
+        if (objects[0] && objects[0].isMobileOrbital) planetCells.clear();
+        if (!planetCells.has(activeKey)) {
+          planetCells.set(activeKey, makeLaptopPlanet(p, cycle));
+        }
+        if (planetCells.size > 2) {
+          for (const key of planetCells.keys()) {
+            if (key !== activeKey) {
+              const oldObj = planetCells.get(key);
+              const oldDz = oldObj.worldZ - travelPos;
+              if (oldDz <= 15 || oldDz > planetHorizon + 300) planetCells.delete(key);
+            }
+          }
+        }
         objects = Array.from(planetCells.values());
       }
-      for (const o of objects) {
+      let pruned = false;
+      for (const [key, o] of planetCells.entries()) {
         const dz = o.worldZ - travelPos;
-        o.opacity = smooth(planetHorizon, planetHorizon - planetFadeDistance, dz);
+        if (key !== activeKey && (dz <= 15 || dz > planetHorizon + 300)) {
+          planetCells.delete(key);
+          pruned = true;
+          continue;
+        }
+        o.opacity = smooth(planetHorizon, planetHorizon - planetFadeDistance, dz) * smooth(15, 220, dz);
       }
+      if (pruned) objects = Array.from(planetCells.values());
       return;
     }
 
@@ -523,9 +542,10 @@ const TEAM_MEMBERS = [
     }
 
     const localTravel = wrap(travelPos, storyCycle);
-    const targetR = isPortrait
-      ? clamp(Math.min(W * 0.175, H * 0.112), 50, 82)
-      : clamp(Math.min(W * 0.15, H * 0.21), 58, 108);
+    const restZ = 1850;
+    const baseR = isPortrait
+      ? clamp(Math.min(W, H) * 0.42, 126, 180)
+      : clamp(Math.min(W, H) * 0.34, 116, 168);
 
     for (let slot = 0; slot < storyTimeline.length; slot++) {
       const o = mobileOrbitalCells.get(slot);
@@ -536,25 +556,21 @@ const TEAM_MEMBERS = [
       if (d > storyCycle * 0.5) d -= storyCycle;
       if (d < -storyCycle * 0.5) d += storyCycle;
 
-      const fadeHalf = entry.span * 0.58;
-      const t = clamp(d / fadeHalf, -1.2, 1.2);
-      const opacity = smooth(-1.0, -0.32, t) * (1 - smooth(0.32, 1.0, t));
-
-      let baseX, baseY, glideY;
-      if (isPortrait) {
-        baseX = W * 0.5;
-        baseY = H * ((slot === 4 || slot === 5) ? 0.725 : (slot === 1 || slot === 2) ? 0.71 : 0.64);
-        glideY = -t * Math.min(H * 0.065, 42);
-      } else {
-        const [rawX, rawY] = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
-        baseX = W * 0.5 + rawX * 1.05 * W;
-        baseY = H * (0.50 + rawY * 0.95);
-        glideY = -t * Math.min(H * 0.10, 56);
+      const dz = restZ - d * 0.58;
+      if (dz < 900 || dz > 2760) {
+        o.opacity = 0;
+        continue;
       }
 
-      o.screenX = baseX;
-      o.screenY = baseY + glideY;
-      o.r = targetR;
+      const opacity = smooth(2720, 2120, dz) * smooth(920, 1440, dz);
+      const [rawX, rawY] = planetPositionBySection[wrap(slot, planetPositionBySection.length)];
+      const laneX = isPortrait ? 0 : rawX * 0.72;
+      const laneY = isPortrait ? ((slot === 4 || slot === 5) ? 0.22 : (slot === 1 || slot === 2) ? 0.20 : 0.13) : rawY * 0.90;
+
+      o.worldX = laneX * W * restZ / F;
+      o.worldY = laneY * H * restZ / F;
+      o.worldZ = travelPos + dz;
+      o.r = baseR;
       o.opacity = opacity;
     }
   }
@@ -1252,14 +1268,18 @@ const TEAM_MEMBERS = [
           if (r >= 0.35 && visible(p, r * 1.2, viewX, viewX + viewW)) draw.push([o, p, r]);
         }
       } else {
-        const virtualZ = 1400;
-        const centerShift = eyeCenterX - W * 0.5;
+        const rMax = isPortrait ? Math.min(W * 0.34, H * 0.175) : H * 0.28;
+        const softStart = rMax * 0.74;
+        const softSpan = Math.max(1, rMax - softStart);
         for (const o of objects) {
-          if (!o.isMobileOrbital || o.opacity <= 0.015 || o.r < 0.35) continue;
-          const cx = o.screenX + centerShift;
-          const cy = o.screenY;
-          const p = [cx, cy, o.r / 150, virtualZ, virtualZ];
-          if (visible(p, o.r * 1.85, viewX, viewX + viewW)) draw.push([o, p, o.r]);
+          if (!o.isMobileOrbital || o.opacity <= 0.015) continue;
+          const p = project(o.worldX, o.worldY, o.worldZ, planetHorizon, eyeCamShift, eyeCenterX);
+          if (!p) continue;
+          const rawR = o.r * p[2];
+          const r = rawR > softStart
+            ? rMax - softSpan * Math.exp(-(rawR - softStart) / softSpan)
+            : rawR;
+          if (r >= 0.35 && visible(p, r * 1.85, viewX, viewX + viewW)) draw.push([o, p, r]);
         }
       }
     }
